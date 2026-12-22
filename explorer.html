@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rupture explorer · Ranjith Kunnath</title>
+<meta name="description" content="Set up a dynamic rupture on a planar fault and compute it in the browser, with the spectral boundary integral method of the TBSBIEM code.">
+<style>
+  :root { --bg:#fbfaf7; --fg:#1f2328; --muted:#5d6470; --rule:#dcd8cf; --accent:#8a3324; --card:#ffffff; --onacc:#ffffff; --a:#8a3324; --b:#2a78d6; --c:#1a8f63; --field:#ffffff; color-scheme:light dark; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#15171a; --fg:#e6e3dc; --muted:#9aa1ab; --rule:#30343a; --accent:#e0906f; --card:#1c1f23; --onacc:#15171a; --a:#cf7650; --b:#4a90e2; --c:#2ba377; --field:#15171a; }
+  }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  html { font-size:17px; }
+  body { margin:0; background:var(--bg); color:var(--fg); font-family: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif; line-height:1.6; }
+  main { max-width:70rem; margin:0 auto; padding:2.4rem 1.4rem 4rem; }
+  h1 { font-size:2.3rem; font-weight:normal; letter-spacing:.01em; margin:0 0 .3rem; line-height:1.25; }
+  header p { margin:.1rem 0; color:var(--muted); max-width:46rem; }
+  nav, .ui { font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; font-size:.85rem; }
+  nav { margin:1.2rem 0 1.4rem; padding:.6rem 0; border-top:1px solid var(--rule); border-bottom:1px solid var(--rule); display:flex; flex-wrap:wrap; gap:.3rem 1.2rem; }
+  nav a { white-space:nowrap; }
+  a { color:var(--accent); text-decoration:none; }
+  a:hover, a:focus { text-decoration:underline; }
+  h2 { font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; font-size:.8rem; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); font-weight:600; margin:2.6rem 0 .8rem; }
+  .prose { max-width:46rem; }
+  .prose p { margin:.6rem 0; }
+  button, select, input { font:inherit; color:var(--fg); }
+  button, select, input[type=number] { background:var(--field); border:1px solid var(--rule); border-radius:6px; padding:.32rem .65rem; min-height:2.1rem; }
+  button { cursor:pointer; }
+  button:hover:not(:disabled) { border-color:var(--accent); }
+  button:disabled { opacity:.45; cursor:default; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  button[aria-pressed=true] { background:var(--accent); border-color:var(--accent); color:var(--onacc); }
+  button.go { background:var(--accent); border-color:var(--accent); color:var(--onacc); font-weight:600; padding:.45rem 1.3rem; }
+  input[type=range] { accent-color:var(--accent); width:100%; margin:0; }
+  input[type=checkbox] { accent-color:var(--accent); width:1.05rem; height:1.05rem; margin:0; }
+  input[type=number] { width:5.4rem; text-align:right; font-variant-numeric:tabular-nums; }
+  .row { display:flex; flex-wrap:wrap; gap:.45rem .5rem; align-items:center; }
+  .note { color:var(--muted); font-size:.95rem; margin:.6rem 0 1.1rem; min-height:1.6em; }
+  .cols { display:grid; grid-template-columns:minmax(0,1fr) 18.5rem; gap:1.2rem; align-items:start; }
+  .card { background:var(--card); border:1px solid var(--rule); border-radius:6px; padding:.9rem 1rem; }
+  .grp { display:inline-flex; border:1px solid var(--rule); border-radius:6px; overflow:hidden; background:var(--field); }
+  .grp button { border:0; border-radius:0; border-right:1px solid var(--rule); background:none; white-space:nowrap; }
+  .grp button:last-child { border-right:0; }
+  .grp button[aria-pressed=true] { background:var(--accent); }
+  .cap { color:var(--muted); font-size:.78rem; }
+  .views { justify-content:space-between; gap:.6rem 1rem; }
+  .views > div { display:grid; gap:.2rem; justify-items:start; }
+  #stage { position:relative; margin:.8rem 0 .2rem; }
+  #cv { display:block; width:100%; touch-action:pan-y; }
+  #cv.paint { touch-action:none; cursor:crosshair; }
+  .bar { display:flex; align-items:center; gap:.7rem; min-height:2.4rem; }
+  .bar input[type=range] { flex:1 1 6rem; min-width:5rem; }
+  .bar output, #read { font-variant-numeric:tabular-nums; }
+  #read { min-height:1.5em; color:var(--muted); margin-bottom:.5rem; }
+  #hist h2 { margin:1.8rem 0 .8rem; }
+  fieldset { border:0; padding:0; margin:0 0 1.1rem; min-width:0; }
+  legend { padding:0; font-weight:600; margin-bottom:.35rem; }
+  .f { display:grid; grid-template-columns:1fr auto 2.6rem; gap:.3rem .5rem; align-items:center; margin:.3rem 0; }
+  .f span:last-child, .u { color:var(--muted); font-size:.8rem; }
+  .ck { display:flex; gap:.5rem; align-items:center; margin:.4rem 0; }
+  .warn { border-left:3px solid var(--accent); padding-left:.6rem; margin:.5rem 0 0; }
+  #prog { height:3px; background:var(--rule); margin:.7rem 0 .4rem; }
+  #prog i { display:block; height:100%; width:0; background:var(--accent); }
+  .plots { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.2rem; }
+  .plots svg { display:block; width:100%; height:auto; overflow:visible; }
+  .plots .hd { display:flex; justify-content:space-between; align-items:center; min-height:2.2rem; gap:.5rem; }
+  .tw { overflow-x:auto; margin-top:.8rem; }
+  table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; }
+  th, td { text-align:right; padding:.35rem .6rem; border-bottom:1px solid var(--rule); font-weight:normal; white-space:nowrap; }
+  th { color:var(--muted); font-size:.8rem; }
+  th:first-child, td:first-child { text-align:left; padding-left:0; }
+  .key { display:inline-block; width:.8rem; height:.8rem; border-radius:50%; margin-right:.4rem; vertical-align:-.08rem; }
+  footer { margin-top:3.5rem; padding-top:1rem; border-top:1px solid var(--rule); color:var(--muted); font-size:.85rem; }
+  @media (max-width:58rem) { .cols { display:flex; flex-direction:column; align-items:stretch; } .left { display:contents; } #hist { order:3; } #side { order:2; } #side { display:grid; grid-template-columns:repeat(auto-fit,minmax(15.5rem,1fr)); gap:0 1.6rem; } #side > div { grid-column:1/-1; } }
+  @media (max-width:40rem) { main { padding:1.6rem 1rem 3rem; } h1 { font-size:1.9rem; } .plots { grid-template-columns:minmax(0,1fr); } .card { padding:.8rem .7rem; } .grp button { padding:.32rem .5rem; } button, select, input[type=number] { min-height:2.5rem; } input[type=number], select { font-size:16px; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Rupture explorer</h1>
+  <p>A slip rupture spreading over a fault 30 km long and 15 km deep, computed in your browser with the method of the TBSBIEM code. Change the loading, the friction or the rock, and run it again.</p>
+  <nav><a href="index.html">Ranjith Kunnath</a><a href="https://doi.org/10.1002/nag.3632">Paper on the method</a><a href="https://github.com/ranjkunn/TBSBIEM">TBSBIEM source code</a><a href="#about">About this page</a></nav>
+</header>
+
+<div class="ui row" id="examples" role="group" aria-label="Examples"></div>
+<p class="note" id="exnote"></p>
+
+<div class="cols">
+  <div class="left">
+  <div class="card ui">
+    <div class="row views">
+      <div><span class="cap" id="cs">Set up (paint on the fault)</span><div class="grp" role="group" aria-labelledby="cs"><button data-view="stress">Loading</button><button data-view="friction">Friction</button></div></div>
+      <div><span class="cap" id="cr">Result</span><div class="grp" role="group" aria-labelledby="cr"><button data-view="v">Slip rate</button><button data-view="s">Slip</button><button data-view="tau">Shear</button><button data-view="sn">Normal</button></div></div>
+    </div>
+    <div id="stage"><canvas id="cv" role="img" aria-label="Fault plane"></canvas></div>
+    <div id="read" aria-hidden="true"></div>
+    <div id="playbar">
+      <div class="bar"><button id="play">Play</button><input type="range" id="scrub" min="0" max="0" value="0" aria-label="Time"><output id="time">0.00 s</output>
+      <select id="speed" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select></div>
+      <label class="ck"><input type="checkbox" id="fronts" checked> Rupture front every second</label>
+    </div>
+    <div id="paintbar">
+      <div class="row">
+        <div class="grp" role="group" aria-label="Tool"><button data-tool="b">Brush</button><button data-tool="r">Rectangle</button><button data-tool="e">Ellipse</button><button data-tool="x">Eraser</button></div>
+        <button id="undo">Undo</button><button id="clear">Clear all patches</button>
+      </div>
+      <div class="row" style="margin-top:.6rem;gap:.5rem 1.2rem">
+        <label id="wbrush">Width <input type="number" id="bw" min="0.6" max="8" step="0.2" value="2"> <span class="u">km</span></label>
+        <span id="pstress"><label>Shear stress <input type="number" id="pt" min="0" max="200" step="0.5" value="82"> <span class="u">MPa</span></label></span>
+        <span id="pfric" class="row" style="gap:.5rem 1.2rem"><label>Static <input type="number" id="ps" min="0" max="1.5" step="0.01" value="0.8"></label><label>Dynamic <input type="number" id="pd" min="0" max="1.5" step="0.01" value="0.525"></label><label>Slip distance <input type="number" id="pc" min="0.1" max="5" step="0.05" value="0.4"> <span class="u">m</span></label></span>
+      </div>
+      <div id="fshow" class="row" style="margin-top:.6rem"><span class="cap">Show</span><div class="grp" role="group" aria-label="Friction quantity shown"><button data-fr="mus">Static</button><button data-fr="mud">Dynamic</button><button data-fr="dc">Slip distance</button></div></div>
+      <p class="cap" id="hint" style="margin:.6rem 0 0;font-size:.82rem"></p>
+    </div>
+  </div>
+
+  <section id="hist" aria-labelledby="sth">
+    <h2 id="sth">Station histories</h2>
+    <div class="ui">
+      <div class="plots">
+        <div class="card"><div class="hd"><b>Slip rate, m/s</b></div><div id="p0"></div></div>
+        <div class="card"><div class="hd"><select id="q1" aria-label="Quantity"><option value="2">Shear stress, MPa</option><option value="3">Normal stress, MPa</option><option value="1">Slip, m</option></select></div><div id="p1"></div></div>
+      </div>
+      <div class="tw"><table><thead><tr><th>Station</th><th>Along fault, km</th><th>Depth, km</th><th>Rupture arrives, s</th><th>Peak slip rate, m/s</th><th>Final slip, m</th></tr></thead><tbody id="stb"></tbody></table></div>
+      <p class="cap" style="font-size:.82rem">In the result views, drag A, B or C on the fault to move a station.</p>
+    </div>
+  </section>
+  </div>
+
+  <div class="card ui" id="side">
+    <div>
+      <div class="row"><button class="go" id="run">Run</button><button id="share">Copy link</button></div>
+      <div id="prog"><i></i></div>
+      <div id="status" role="status" class="cap" style="font-size:.82rem;min-height:3.2em;margin-bottom:.6rem"></div>
+    </div>
+    <fieldset><legend>Rock on each side</legend>
+      <label class="ck"><input type="checkbox" id="same"> Same rock on both sides</label>
+      <div id="farbox"><div class="cap">Far side, moves to the right</div>
+      <label class="f"><span>S-wave speed</span><input type="number" id="fcs" min="1500" max="5000" step="50"><span>m/s</span></label>
+      <label class="f"><span>Density</span><input type="number" id="fro" min="1500" max="4000" step="50"><span>kg/m³</span></label>
+      <div class="f cap"><span>P-wave speed</span><span id="fcp"></span><span>m/s</span></div></div>
+      <div class="cap" id="nearcap">Near side, moves to the left</div>
+      <label class="f"><span>S-wave speed</span><input type="number" id="ncs" min="1500" max="5000" step="50"><span>m/s</span></label>
+      <label class="f"><span>Density</span><input type="number" id="nro" min="1500" max="4000" step="50"><span>kg/m³</span></label>
+      <div class="f cap"><span>P-wave speed</span><span id="ncp"></span><span>m/s</span></div>
+      <label class="ck"><input type="checkbox" id="free"> Free surface at the top</label>
+    </fieldset>
+    <fieldset><legend>Fault outside the patches</legend>
+      <label class="f"><span>Shear stress</span><input type="number" id="bt" min="0" max="200" step="1"><span>MPa</span></label>
+      <label class="f"><span>Normal stress</span><input type="number" id="bn" min="10" max="300" step="5"><span>MPa</span></label>
+      <label class="f"><span>Static friction</span><input type="number" id="bs" min="0" max="1.5" step="0.01"><span></span></label>
+      <label class="f"><span>Dynamic friction</span><input type="number" id="bd" min="0" max="1.5" step="0.01"><span></span></label>
+      <label class="f"><span>Slip distance</span><input type="number" id="bc" min="0.1" max="5" step="0.05"><span>m</span></label>
+    </fieldset>
+    <fieldset style="margin-bottom:0"><legend>Computation</legend>
+      <label class="f"><span>Duration</span><input type="number" id="bT" min="1" max="15" step="1"><span>s</span></label>
+      <label class="f"><span>Grid spacing</span><select id="res"><option value="600">600 (rough)</option><option value="300">300</option><option value="200">200 (fine)</option></select><span>m</span></label>
+    </fieldset>
+  </div>
+</div>
+
+<section id="about" class="prose">
+  <h2>About this page</h2>
+  <p>The page solves the elastic wave equations for two half-spaces in frictional contact, with the traction-based spectral boundary integral equation method of <a href="https://doi.org/10.1002/nag.3632">Gupta and Ranjith (2024)</a>. Friction falls linearly from its static to its dynamic value over the slip distance. A patch starts to slip where the shear stress exceeds static friction times normal stress.</p>
+  <p>The scheme is that of TBSBIEM version 2.0.0, rewritten for the browser. On the same grid it reproduces the original code for the benchmarks TPV3, TPV5, TPV6 and TPV7: rupture times are identical or differ by one time step.</p>
+  <p><b>It is meant for exploring, not for quantitative results.</b> The points to keep in mind:</p>
+  <ul>
+    <li>The grid is coarse. For TPV5 and TPV6 at 200 m the rupture arrives about 0.2 s later on average than in the 100 m runs made with TBSBIEM, and the sharpest peaks of slip rate are lower. At 600 m the picture is only qualitative.</li>
+    <li>Poisson's ratio is 0.25 in both materials, so the P-wave speed is always 1.73 times the S-wave speed.</li>
+    <li>The free surface is represented by a mirror image of the fault above the ground. This removes the shear stress on the ground surface but not the vertical normal stress, so it is an approximation.</li>
+    <li>The method repeats the fault periodically, every 76.8 km along its length. Late in a long run, waves from the neighbouring copies can arrive.</li>
+    <li>With different rocks and this simple friction law, details of the sharp pulse depend on the grid.</li>
+    <li>The two sides are not allowed to separate. If the normal stress falls to zero somewhere, the page says so.</li>
+  </ul>
+  <p>Everything runs on your own device; nothing is sent anywhere.</p>
+</section>
+<footer class="ui">TBSBIEM is open source under the MIT licence. Benchmarks TPV3 to TPV7 are from the SCEC/USGS dynamic rupture code verification project.</footer>
+</main>
+<script id="core">// ---- kernel tables M11, M22, M12 (as kernel_new.cuf, Poisson's ratio 0.25) and J1 ----
+// Same Gauss-Legendre rule as the Fortran; sin and cos at equally spaced T come from a rotation.
+function kernelTable(Tmax, h) {
+  const n = Math.ceil(Tmax / h) + 4, PI = Math.PI, aa = 3, a = Math.sqrt(3);
+  const yyr = 2 - 2 / a, yy1 = 2 + 2 / a, yy2 = 4, yr = Math.sqrt(yyr), cr = Math.sqrt(1 - yyr), s3r = Math.sqrt(1 - yyr / aa);
+  const denr = 2 * yr * (yyr - yy1) * (yyr - yy2);
+  const fyr = (2 / PI) * (4 * cr * cr * s3r + cr * (2 - yyr) ** 2) / denr;
+  const gyr = (2 / PI) * (4 * cr * (1 - yyr / aa) + s3r * (2 - yyr) ** 2) / denr;
+  const c12 = (-8 * yyr / aa + 8 / aa - yyr * yyr - 4 + 6 * yyr + 2 * (2 - yyr) * cr * s3r) / ((yy1 - yyr) * (yy2 - yyr));
+  const xg = [], wg = [];
+  for (let i = 1; i <= 8; i++) {
+    let z = Math.cos(PI * (i - 0.25) / 16.5), pp;
+    for (let it = 0; it < 50; it++) {
+      let p1 = 1, p2 = 0;
+      for (let j = 1; j <= 16; j++) { const p3 = p2; p2 = p1; p1 = ((2 * j - 1) * z * p2 - (j - 1) * p3) / j; }
+      pp = 16 * (z * p1 - p2) / (z * z - 1); const dz = p1 / pp; z -= dz; if (Math.abs(dz) < 1e-16) break;
+    }
+    const w = 2 / ((1 - z * z) * pp * pp); xg.push(-z, z); wg.push(w, w);
+  }
+  const m11 = new Float64Array(n + 1), m22 = new Float64Array(n + 1), m12 = new Float64Array(n + 1), j1 = new Float64Array(n + 1);
+  // add  sum over n of  ws*sin(yT) to s-tables and wc*cos(yT) to m12
+  const add = (y, w1, w2, wc, wj) => {
+    const cd = Math.cos(y * h), sd = Math.sin(y * h); let c = 1, s = 0;
+    for (let i = 0; i <= n; i++) {
+      m11[i] += w1 * s; m22[i] += w2 * s; m12[i] += wc * c; j1[i] += wj * s;
+      const t = c * cd - s * sd; s = s * cd + c * sd; c = t;
+    }
+  };
+  const phr = Math.asin(yr), ends = [0, phr, PI / 2];
+  for (let seg = 0; seg < 2; seg++) {
+    const np = Math.max(4, Math.ceil(Tmax * (ends[seg + 1] - ends[seg]) / 12)), hw = 0.5 * (ends[seg + 1] - ends[seg]) / np;
+    for (let ip = 0; ip < np; ip++) for (let k = 0; k < 16; k++) {
+      const ph = ends[seg] + (2 * ip + 1) * hw + hw * xg[k], y = Math.sin(ph), c = Math.cos(ph), yy = y * y, s3 = Math.sqrt(1 - yy / aa);
+      const den = (y + yr) * (yy - yy1) * (yy - yy2), w = wg[k] * hw * c * y / (y - yr);
+      const f = (2 / PI) * (4 * c * c * s3 + c * (2 - yy) ** 2) / den, g = (2 / PI) * (4 * c * (1 - yy / aa) + s3 * (2 - yy) ** 2) / den;
+      add(y, -w * (f - fyr), -w * (g - gyr), 0, 0);
+    }
+  }
+  const ym = 0.5 * (1 + a), yh = 0.5 * (a - 1), npb = Math.max(16, Math.ceil(Tmax * yh * PI / 12)), hwb = 0.5 * PI / npb;
+  for (let ip = 0; ip < npb; ip++) for (let k = 0; k < 16; k++) {
+    const ph = (2 * ip + 1) * hwb + hwb * xg[k], y = ym - yh * Math.cos(ph), yy = y * y;
+    const sq1 = Math.sqrt(2 * yh * (y + 1)) * Math.sin(0.5 * ph), s3 = Math.sqrt(2 * yh * (a + y)) * Math.cos(0.5 * ph) / a;
+    const w = wg[k] * hwb * yh * Math.sin(ph) * y * s3 / ((yy - yyr) * (yy - yy1) * (yy - yy2));
+    add(y, -(2 / PI) * w * 4 * (1 - yy), -(2 / PI) * w * (2 - yy) ** 2, (2 / PI) * w * 2 * (2 - yy) * sq1, 0);
+  }
+  // J1(x) = (1/pi) int_0^pi sin(t) sin(x sin t) dt, midpoint rule (converges exponentially)
+  const nj = Math.ceil(Tmax / 2) + 30;
+  for (let i = 0; i < nj; i++) { const y = Math.sin(PI * (i + 0.5) / (2 * nj)); add(y, 0, 0, 0, y / nj); }
+  const out = new Float32Array(4 * (n + 2));          // row 0 is the entry at -h, for the cubic interpolation
+  for (let i = 0; i <= n; i++) {
+    const T = i * h;
+    let com = 0;
+    if (i) {
+      const [c1, s1] = cisi(yr * T), [c2, s2] = cisi((1 - yr) * T);
+      com = yr * (Math.sin(yr * T) * (c1 - c2) - Math.cos(yr * T) * (s1 + s2)) + (Math.cos(T) - 1) / T;
+    }
+    out[4 * i + 4] = m11[i] + fyr * com;
+    out[4 * i + 5] = m22[i] + gyr * com;
+    out[4 * i + 6] = -(c12 * Math.cos(yr * T) + m12[i]);
+    out[4 * i + 7] = j1[i];
+  }
+  out[0] = -out[8]; out[1] = -out[9]; out[2] = out[10]; out[3] = -out[11];
+  return { h, n: n + 1, Tmax, data: out };
+}
+function cisi(x) {
+  if (x > 2) {                                         // continued fraction for E1(ix)
+    let br = 1, cr = 1e300, ci = 0, m = 1 + x * x, dr = 1 / m, di = -x / m, hr = dr, hi = di;
+    for (let k = 1; k < 100000; k++) {
+      const an = -k * k; br += 2;
+      let pr = an * dr + br, pi = an * di + x; m = pr * pr + pi * pi; dr = pr / m; di = -pi / m;
+      m = cr * cr + ci * ci; pr = br + an * cr / m; pi = x - an * ci / m; if (cr === 1e300) { pr = br; pi = x; } cr = pr; ci = pi;
+      const er = cr * dr - ci * di, ei = cr * di + ci * dr, t = hr * er - hi * ei; hi = hr * ei + hi * er; hr = t;
+      if (Math.abs(er - 1) + Math.abs(ei) < 1e-15) break;
+    }
+    const c = Math.cos(x), s = -Math.sin(x);
+    return [-(hr * c - hi * s), Math.PI / 2 + hr * s + hi * c];
+  }
+  let si = x, t = x, sc = 0;
+  for (let k = 1; k < 40; k++) { t = -t * x * x / (2 * k * (2 * k + 1)); si += t / (2 * k + 1); }
+  t = 1;
+  for (let k = 1; k < 40; k++) { t = -t * x * x / ((2 * k - 1) * 2 * k); sc += t / (2 * k); }
+  return [0.5772156649015329 + Math.log(x) + sc, si];
+}
+
+// ---- problem on the grid ----
+// p: { N1, N3 (whole period), L1, sym, cu, cd, ru, rd, dt, nt, f: {t0,mus,mud,dc,lock} on R x N1 , sn (MPa, negative) }
+// Material u is the upper half-space, d the lower. Stresses in MPa.
+function putF32(ex, arr) { const p = ex.alloc(arr.length * 4); new Float32Array(ex.memory.buffer, p, arr.length).set(arr); return p; }
+function trig(n) { const c = new Float32Array(n), s = new Float32Array(n); for (let i = 0; i < n; i++) { c[i] = Math.cos(2 * Math.PI * i / n); s[i] = Math.sin(2 * Math.PI * i / n); } return [c, s]; }
+const isBi = p => Math.abs(p.cu / p.cd - 1) > 1e-9 || Math.abs(p.ru / p.rd - 1) > 1e-9;
+const needsIter = p => Math.abs(p.ru / p.rd - 1) > 1e-9;
+const thetaMax = p => Math.PI * p.N1 / p.L1 * Math.SQRT2 * Math.max(p.cu, p.cd) * p.dt * (p.nt + 34);
+const newInstance = mod => new WebAssembly.Instance(mod, {}).exports;
+
+class Conv {                                           // mode rows a .. b-1
+  constructor(mod, p, table, a, b) {
+    const ex = this.ex = newInstance(mod);
+    ex.grid(p.N1, p.N3, p.sym ? 1 : 0, isBi(p) ? 1 : 0, p.dt);
+    const t = putF32(ex, table.data);
+    if (!ex.conv_setup(a, b, p.nt, p.L1, p.L1 * p.N3 / p.N1, p.cu, p.cd, p.ru, p.rd, t, table.n, table.h)) throw new Error('memory');
+    this.KP = (p.N1 / 2 + 4) & ~3; this.a = a; this.b = b; this.nc = isBi(p) ? 6 : 4; this.M = (b - a) * this.KP; this.n = this.nc * this.M;
+  }
+  step(n, pass, amp) {                                 // amp: Float32Array(nc*M); returns a view of the result
+    const ex = this.ex;
+    new Float32Array(ex.memory.buffer, ex.amp_ptr(), this.n).set(amp);
+    ex.conv_step(n, pass);
+    return new Float32Array(ex.memory.buffer, ex.res_ptr(), this.n);
+  }
+}
+class Fault {
+  constructor(mod, p) {
+    const ex = this.ex = newInstance(mod); this.p = p;
+    this.R = p.sym ? p.N3 / 2 + 1 : p.N3; this.np = this.R * p.N1; this.KP = (p.N1 / 2 + 4) & ~3; this.nc = isBi(p) ? 6 : 4;
+    ex.grid(p.N1, p.N3, p.sym ? 1 : 0, isBi(p) ? 1 : 0, p.dt);
+    const [c1, s1] = trig(p.N1), [c3, s3] = trig(p.N3);
+    const f1 = (1 / (p.cu * p.ru) + 1 / (p.cd * p.rd)) * 1e6;      // m/s per MPa
+    if (!ex.fault_setup(p.L1, p.L1 * p.N3 / p.N1, f1, p.sn, putF32(ex, c1), putF32(ex, s1), putF32(ex, c3), putF32(ex, s3))) throw new Error('memory');
+    const f = p.f; this.view(0).set(f.t0); this.view(1).set(f.mus); this.view(2).set(f.mud); this.view(4).set(f.lock);
+    const d = this.view(3); for (let i = 0; i < d.length; i++) d[i] = 1 / f.dc[i];
+    ex.fault_start();
+    this.tol = 1e-3 * Math.abs(p.sn); this.iter = needsIter(p);
+  }
+  view(k) { return new Float32Array(this.ex.memory.buffer, this.ex.field(k), this.np); }
+  get G() { return new Float32Array(this.ex.memory.buffer, this.ex.g_ptr(), this.nc * this.R * this.KP); }
+  get Gr() { return new Float32Array(this.ex.memory.buffer, this.ex.gr_ptr(), this.nc * this.R * this.KP); }
+  slice(a, b, out) { const G = this.G, Q = this.R * this.KP, M = (b - a) * this.KP; out = out || new Float32Array(this.nc * M); for (let c = 0; c < this.nc; c++) out.set(G.subarray(c * Q + a * this.KP, c * Q + b * this.KP), c * M); return out; }
+  merge(a, b, r) { const G = this.Gr, Q = this.R * this.KP, M = (b - a) * this.KP; for (let c = 0; c < this.nc; c++) G.set(r.subarray(c * M, (c + 1) * M), c * Q + a * this.KP); }
+}</script>
+<script id="wk" type="text/plain">// ---- workers: one engine (transforms, friction law) and helpers that share the convolution ----
+let HC = null;
+onmessage = e => {
+  const m = e.data;
+  if (m.role === 'helper') {
+    const port = m.port;
+    port.onmessage = ev => {
+      const d = ev.data;
+      try {
+        if (d.init) { HC = new Conv(new WebAssembly.Module(d.wasm), d.init, d.table, d.a, d.b); port.postMessage({ ready: 1 }); return; }
+        d.amp.set(HC.step(d.n, d.pass, d.amp)); port.postMessage({ amp: d.amp }, [d.amp.buffer]);
+      } catch (err) { port.postMessage({ error: String(err.message || err) }); }
+    };
+  } else engine(m).catch(err => postMessage({ error: String(err.message || err) }));
+};
+const reply = port => new Promise((ok, no) => { port.onmessage = e => e.data.error ? no(new Error(e.data.error)) : ok(e.data); });
+async function engine({ wasm, p, ports, every }) {
+  const T0 = performance.now(), mod = new WebAssembly.Module(wasm), table = kernelTable(thetaMax(p), 0.05);
+  const F = new Fault(mod, p), R = F.R, K = ports.length;
+  const lean = { ...p, f: null }, own = K ? Math.max(1, Math.round(R / (K + 1) * 0.6)) : R, parts = [];
+  for (let i = 0, a = own; i < K; i++) { const b = i === K - 1 ? R : a + Math.round((R - a) / (K - i)); parts.push([a, b]); a = b; }
+  const waits = ports.map((q, i) => { const w = reply(q); q.postMessage({ init: lean, wasm, table, a: parts[i][0], b: parts[i][1] }); return w; });
+  const C = new Conv(mod, p, table, 0, own), buf = parts.map(() => null); let mine = null;
+  await Promise.all(waits);
+  const g = p.g, n0 = g.nx * g.nz, trup = new Float32Array(n0).fill(-1), vpk = new Float32Array(n0);
+  let passes = 0;
+  for (let n = 1; n <= p.nt; n++) {
+    F.ex.slip_step();
+    for (let k = 1; k <= 101; k++) {
+      F.ex.forward();
+      const w = ports.map((q, i) => { const r = reply(q), amp = F.slice(...parts[i], buf[i]); q.postMessage({ n, pass: k, amp }, [amp.buffer]); return r; });
+      mine = F.slice(0, own, mine);
+      F.merge(0, own, C.step(n, k, mine));
+      const rs = await Promise.all(w);
+      rs.forEach((r, i) => { buf[i] = r.amp; F.merge(...parts[i], r.amp); });
+      passes++;
+      const res = F.ex.friction();
+      if (!F.iter || res <= F.tol) break;
+    }
+    const v1 = F.view(5), v3 = F.view(6), t = n * p.dt, out = n % every === 0 || n === p.nt;
+    let fr = null, s1, s3, a1, a3, a2;
+    if (out) { fr = [0, 1, 2, 3].map(() => new Float32Array(n0)); s1 = F.view(7); s3 = F.view(8); a1 = F.view(9); a3 = F.view(10); a2 = F.view(11); }
+    for (let j = 0, k = 0; j < g.nz; j++) for (let i = 0, q = (g.j0 + j) * g.N1 + g.i0; i < g.nx; i++, k++, q++) {
+      const v = Math.sqrt(v1[q] * v1[q] + v3[q] * v3[q]);
+      if (v > vpk[k]) vpk[k] = v;
+      if (v > 1e-3 && trup[k] < 0) trup[k] = t;
+      if (out) { fr[0][k] = v; fr[1][k] = Math.sqrt(s1[q] * s1[q] + s3[q] * s3[q]); fr[2][k] = Math.sqrt(a1[q] * a1[q] + a3[q] * a3[q]); fr[3][k] = -a2[q]; }
+    }
+    if (out) postMessage({ t, frame: fr }, fr.map(a => a.buffer));
+  }
+  postMessage({ done: 1, trup, vpk, passes, opened: F.ex.opened(), ms: performance.now() - T0, threads: K + 1 });
+}</script>
+<script>
+const WASM64 = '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AP3lAf0LBJCMgIAAQQBBAP0ABJCNgIAAQQD9AASQkoCAAP3kAf0LBJCNgIAAQQBBAP0ABKCMgIAAQQD9AASgk4CAAP3lAf0LBKCMgIAAQQBBAP0ABKCNgIAAQQD9AASgkoCAAP3kAf0LBKCNgIAAQQBBAP0ABLCMgIAAQQD9AASwk4CAAP3lAf0LBLCMgIAAQQBBAP0ABLCNgIAAQQD9AASwkoCAAP3kAf0LBLCNgIAAQQBBAP0ABMCMgIAAQQD9AATAk4CAAP3lAf0LBMCMgIAAQQBBAP0ABMCNgIAAQQD9AATAkoCAAP3kAf0LBMCNgIAAQQBBAP0ABNCMgIAAQQD9AATQk4CAAP3lAf0LBNCMgIAAQQBBAP0ABNCNgIAAQQD9AATQkoCAAP3kAf0LBNCNgIAAQQBBAP0ABOCMgIAAQQD9AATgk4CAAP3lAf0LBOCMgIAAQQBBAP0ABOCNgIAAQQD9AATgkoCAAP3kAf0LBOCNgIAAQQBBAP0ABPCMgIAAQQD9AATwk4CAAP3lAf0LBPCMgIAAQQBBAP0ABPCNgIAAQQD9AATwkoCAAP3kAf0LBPCNgIAAQYCSgIAAQQBBgAL8CwAgHiBHIAEgBkGAkoCAAEGAk4CAABCGgICAAEEAQQD9AASAkICAAEEA/QAEgJOAgAD95AH9CwSAkICAAEEAQQD9AASAkYCAAEEA/QAEgJKAgAD95QH9CwSAkYCAAEEAQQD9AASQkICAAEEA/QAEkJOAgAD95AH9CwSQkICAAEEAQQD9AASQkYCAAEEA/QAEkJKAgAD95QH9CwSQkYCAAEEAQQD9AASgkICAAEEA/QAEoJOAgAD95AH9CwSgkICAAEEAQQD9AASgkYCAAEEA/QAEoJKAgAD95QH9CwSgkYCAAEEAQQD9AASwkICAAEEA/QAEsJOAgAD95AH9CwSwkICAAEEAQQD9AASwkYCAAEEA/QAEsJKAgAD95QH9CwSwkYCAAEEAQQD9AATAkICAAEEA/QAEwJOAgAD95AH9CwTAkICAAEEAQQD9AATAkYCAAEEA/QAEwJKAgAD95QH9CwTAkYCAAEEAQQD9AATQkICAAEEA/QAE0JOAgAD95AH9CwTQkICAAEEAQQD9AATQkYCAAEEA/QAE0JKAgAD95QH9CwTQkYCAAEEAQQD9AATgkICAAEEA/QAE4JOAgAD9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';
+// ---- problem description (shared by the page and the tests) ----
+const FAULT = { L: 30, H: 15 };                        // km
+const PERIOD = 76.8;                                   // km, along strike
+const GRIDS = { 600: 128, 300: 256, 200: 384 };        // spacing (m) -> points per period
+const TPV = { t0: 70, sn: 120, mus: 0.677, mud: 0.525, dc: 0.4 };
+const ROCK = { cs: 3464, rho: 2670 };
+const R3 = Math.sqrt(3);
+const nuc = (x, d, v = 81.6, L = 's') => ({ L, k: 'r', x0: x - 1.5, z0: d - 1.5, x1: x + 1.5, z1: d + 1.5, v });
+const EXAMPLES = {
+  tpv5: { name: 'TPV5', note: 'Benchmark: one kind of rock, a starting patch in the middle, a stronger-loaded patch on the left and a weaker one on the right.',
+    bg: TPV, far: ROCK, near: ROCK, free: true, T: 12, shapes: [nuc(0, 7.5), nuc(-7.5, 7.5, 78), nuc(7.5, 7.5, 62)], st: [[-7.5, 0], [0, 3], [7.5, 7.5]] },
+  tpv6: { name: 'TPV6', note: 'Benchmark: strong contrast. The far side is 1.6 times slower and 1.2 times lighter than the near side. The rupture is sharpest to the right, the way the slower side moves.',
+    bg: TPV, far: { cs: 2165, rho: 2225 }, near: ROCK, free: true, T: 12, shapes: [nuc(0, 7.5)], st: [[-12, 7.5], [0, 0], [12, 7.5]] },
+  tpv7: { name: 'TPV7', note: 'Benchmark: moderate contrast. The far side is 1.2 times slower, with the same density. Again the rupture is sharper to the right.',
+    bg: TPV, far: { cs: 2887, rho: 2670 }, near: ROCK, free: true, T: 12, shapes: [nuc(0, 7.5)], st: [[-12, 7.5], [0, 0], [12, 7.5]] },
+  tpv3: { name: 'TPV3', note: 'Benchmark: one kind of rock and no free surface, so the fault is deep inside the solid.',
+    bg: TPV, far: ROCK, near: ROCK, free: false, T: 9, shapes: [nuc(0, 7.5)], st: [[-7.5, 7.5], [0, 4.5], [7.5, 7.5]] },
+  fast: { name: 'Supershear', note: 'The whole fault is loaded closer to its strength, and the rupture outruns the shear wave.',
+    bg: { ...TPV, t0: 75 }, far: ROCK, near: ROCK, free: false, T: 6, shapes: [nuc(-12, 7.5)], st: [[-6, 7.5], [3, 7.5], [12, 7.5]] },
+  meet: { name: 'Two ruptures meet', note: 'Two separate patches fail at the same moment and the ruptures run into each other.',
+    bg: TPV, far: ROCK, near: ROCK, free: true, T: 9, shapes: [nuc(-9, 10), nuc(8, 6)], st: [[-9, 0], [0, 7.5], [8, 0]] },
+  barrier: { name: 'Barriers', note: 'Two patches have a higher static friction. The rupture has to go around them, or break them.',
+    bg: TPV, far: ROCK, near: ROCK, free: true, T: 12, shapes: [nuc(0, 7.5),
+      { L: 'f', k: 'e', x0: 4, z0: 3, x1: 9, z1: 12, v: [0.85, 0.525, 0.4] }, { L: 'f', k: 'e', x0: -10, z0: 2, x1: -5, z1: 7, v: [0.75, 0.525, 0.4] }],
+    st: [[-7.5, 4.5], [6.5, 7.5], [11, 7.5]] },
+};
+// Points of the fault for a grid: columns i with |x| <= 15 km, rows with 0 <= depth <= 15 km.
+function gridOf(s, res) {
+  const N1 = GRIDS[res], dx = PERIOD / N1, sym = s.free, N3 = sym ? N1 : N1 / 2, R = sym ? N3 / 2 + 1 : N3, e = 1e-6;
+  const depth = r => sym ? r * dx : FAULT.H / 2 + (r + 1 - N3 / 2) * dx, xk = i => (i + 1 - N1 / 2) * dx;
+  const i0 = N1 / 2 - 1 - Math.floor(FAULT.L / 2 / dx + e), nx = 2 * Math.floor(FAULT.L / 2 / dx + e) + 1;
+  let j0 = 0; while (depth(j0) < -e) j0++;
+  let nz = 0; while (j0 + nz < R && depth(j0 + nz) <= FAULT.H + e) nz++;
+  return { N1, N3, R, dx, sym, i0, nx, j0, nz, x0: xk(i0), z0: depth(j0) };
+}
+// Fields on the fault points, after painting the shapes in order. Edges are included, as in the Fortran.
+function fieldsOf(s, g) {
+  const n = g.nx * g.nz, F = { t0: new Float32Array(n).fill(s.bg.t0), mus: new Float32Array(n).fill(s.bg.mus), mud: new Float32Array(n).fill(s.bg.mud), dc: new Float32Array(n).fill(s.bg.dc) };
+  const e = 1e-6;
+  for (const h of s.shapes) {
+    let hit;
+    if (h.k === 'b') {
+      const w2 = h.w * h.w / 4, P = h.p;
+      hit = (x, z) => {
+        for (let i = 0; i < P.length; i++) {
+          const a = P[Math.max(0, i - 1)], b = P[i], ux = b[0] - a[0], uz = b[1] - a[1], L = ux * ux + uz * uz;
+          const t = L ? Math.max(0, Math.min(1, ((x - a[0]) * ux + (z - a[1]) * uz) / L)) : 0, p = x - a[0] - t * ux, q = z - a[1] - t * uz;
+          if (p * p + q * q <= w2 + e) return true;
+        }
+        return false;
+      };
+    } else {
+      const xa = Math.min(h.x0, h.x1), xb = Math.max(h.x0, h.x1), za = Math.min(h.z0, h.z1), zb = Math.max(h.z0, h.z1);
+      if (h.k === 'r') hit = (x, z) => x >= xa - e && x <= xb + e && z >= za - e && z <= zb + e;
+      else { const cx = (xa + xb) / 2, cz = (za + zb) / 2, a = Math.max(e, (xb - xa) / 2), b = Math.max(e, (zb - za) / 2); hit = (x, z) => ((x - cx) / a) ** 2 + ((z - cz) / b) ** 2 <= 1 + e; }
+    }
+    for (let j = 0, k = 0; j < g.nz; j++) for (let i = 0; i < g.nx; i++, k++) {
+      if (!hit(g.x0 + i * g.dx, g.z0 + j * g.dx)) continue;
+      if (h.L === 's') F.t0[k] = h.v === null ? s.bg.t0 : h.v;
+      else { const v = h.v || [s.bg.mus, s.bg.mud, s.bg.dc]; F.mus[k] = v[0]; F.mud[k] = v[1]; F.dc[k] = v[2]; }
+    }
+  }
+  return F;
+}
+// Input of the solver. Upper half-space = far side, lower = near side.
+function problemOf(s, res) {
+  const g = gridOf(s, res), F = fieldsOf(s, g), np = g.R * g.N1, dx = g.dx * 1000;
+  const f = { t0: new Float32Array(np).fill(s.bg.t0), mus: new Float32Array(np), mud: new Float32Array(np), dc: new Float32Array(np).fill(1), lock: new Float32Array(np).fill(1e6) };
+  for (let j = 0, k = 0; j < g.nz; j++) for (let i = 0; i < g.nx; i++, k++) {
+    const q = (g.j0 + j) * g.N1 + g.i0 + i;
+    f.t0[q] = F.t0[k]; f.mus[q] = F.mus[k]; f.mud[q] = F.mud[k]; f.dc[q] = F.dc[k]; f.lock[q] = 0;
+  }
+  const dt = 0.3464 * dx / Math.max(s.far.cs, s.near.cs);
+  return { N1: g.N1, N3: g.N3, L1: PERIOD * 1000, sym: g.sym, cu: s.far.cs, cd: s.near.cs, ru: s.far.rho, rd: s.near.rho, dt, nt: Math.ceil(s.T / dt - 1e-9), sn: -s.bg.sn, f, g };
+}
+// ---- page ----
+const $ = id => document.getElementById(id), all = q => [...document.querySelectorAll(q)];
+const clone = o => JSON.parse(JSON.stringify(o)), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const wasmBytes = Uint8Array.from(atob(WASM64), c => c.charCodeAt(0));
+const cores = navigator.hardwareConcurrency || 2, small = matchMedia('(max-width: 40rem)').matches || matchMedia('(pointer: coarse)').matches;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let S = null, exKey = null, view = 'v', tool = 'b', frShow = 'mus', drag = null, hover = null, playing = false, cur = 0, cutoff = null;
+let res = small || cores < 4 ? 300 : 200;
+let runS = null;             // result of the last run: { setup, g, frames, trup, done }
+let job = null, follow = true;
+
+// setup from outside (link) is checked value by value
+const LIM = { t0: [0, 200], sn: [10, 300], mus: [0, 1.5], mud: [0, 1.5], dc: [0.1, 5], cs: [1500, 5000], rho: [1500, 4000], T: [1, 15] };
+function clean(o) {
+  const num = (v, l, d) => Number.isFinite(+v) && v !== null && v !== '' ? clamp(+v, ...LIM[l]) : d, b = o.bg || {}, km = v => clamp(+v || 0, -20, 20);
+  const rock = r => ({ cs: num((r || {}).cs, 'cs', ROCK.cs), rho: num((r || {}).rho, 'rho', ROCK.rho) });
+  const bg = {}; for (const k in TPV) bg[k] = num(b[k], k, TPV[k]);
+  const shapes = (Array.isArray(o.shapes) ? o.shapes : []).slice(0, 200).filter(h => h && 'sf'.includes(h.L) && 'reb'.includes(h.k)).map(h => {
+    const v = h.v === null ? null : h.L === 's' ? num(h.v, 't0', TPV.t0) : Array.isArray(h.v) ? [num(h.v[0], 'mus', TPV.mus), num(h.v[1], 'mud', TPV.mud), num(h.v[2], 'dc', TPV.dc)] : null;
+    return h.k === 'b' ? { L: h.L, k: 'b', w: clamp(+h.w || 1, 0.2, 10), p: (Array.isArray(h.p) ? h.p : []).slice(0, 2000).map(q => [km(q[0]), km(q[1])]), v } : { L: h.L, k: h.k, x0: km(h.x0), z0: km(h.z0), x1: km(h.x1), z1: km(h.z1), v };
+  });
+  const st = [0, 1, 2].map(i => { const q = (o.st || [])[i] || [i * 7.5 - 7.5, 7.5]; return [clamp(+q[0] || 0, -15, 15), clamp(+q[1] || 0, 0, 15)]; });
+  return { bg, far: rock(o.far), near: rock(o.near), free: !!o.free, T: num(o.T, 'T', 12), shapes, st };
+}
+
+// ---- colours ----
+const dark = matchMedia('(prefers-color-scheme: dark)');
+const RAMPS = {
+  heat: [['#faf6ee', '#f0cf9c', '#dd8a52', '#b5482f', '#74241c', '#2e0b0a'], ['#22252a', '#4d2822', '#92402a', '#d27443', '#f0bb7d', '#fff4dc']],
+  blue: [['#eef2f6', '#bcd0e4', '#7fa6cc', '#457bac', '#22507f', '#0c2747'], ['#1f262e', '#203f5c', '#2f6590', '#5592c0', '#9cc3e0', '#eaf4fb']],
+  green: [['#f0f3ec', '#c5d8c0', '#8db692', '#548e6a', '#2b6249', '#0f3527'], ['#202724', '#24483a', '#33705a', '#5b9c80', '#a0cbb2', '#edf7ef']],
+  div: [['#7a2417', '#c4694a', '#e8c0ac', '#ebe9e4', '#aac4de', '#4f86ba', '#174a7c'], ['#f2a383', '#c2603f', '#6e3a2b', '#3a3d42', '#2d4f70', '#4687bd', '#a5d0f2']],
+};
+const luts = {};
+function lut(name) {
+  const key = name + dark.matches; if (luts[key]) return luts[key];
+  const c = RAMPS[name][dark.matches ? 1 : 0].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))), L = new Uint8Array(1024);
+  for (let i = 0; i < 256; i++) { const u = i / 255 * (c.length - 1), a = Math.min(c.length - 2, u | 0), f = u - a; for (let k = 0; k < 3; k++) L[4 * i + k] = c[a][k] + f * (c[a + 1][k] - c[a][k]) + 0.5; L[4 * i + 3] = 255; }
+  return luts[key] = L;
+}
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const nice = x => { const p = 10 ** Math.floor(Math.log10(x)); for (const m of [1, 1.5, 2, 3, 4, 5, 6, 8, 10]) if (m * p >= x * 0.999) return m * p; };
+
+const rtop = x => [1, 2, 3, 4, 6, 8, 10, 12, 16, 20, 24, 30, 40, 60, 80, 100].find(m => m >= x) || nice(x);
+
+// ---- what is on the canvas ----
+const IDX = { v: 0, s: 1, tau: 2, sn: 3 };
+function layer() {
+  if (view === 'stress' || view === 'friction') {
+    const g = gridOf(S, res), F = fieldsOf(S, g);
+    if (view === 'stress') { const lo = Math.max(0, Math.min(S.bg.t0, S.bg.mud * S.bg.sn) - 10); return { g, a: F.t0, F, lo, hi: Math.max(...minmax(F.t0), S.bg.mus * S.bg.sn, lo + 10), ramp: 'blue', label: 'Initial shear stress, MPa', dp: 1, cells: 1 }; }
+    const a = F[frShow], [mn, mx] = minmax(a), d = Math.max(0.1, (mx - mn) * 0.15), lab = { mus: 'Static friction coefficient', mud: 'Dynamic friction coefficient', dc: 'Slip distance, m' }[frShow];
+    return { g, a, F, lo: Math.max(0, mn - d), hi: mx + d, ramp: 'green', label: lab, dp: 3, cells: 1 };
+  }
+  if (!runS || !runS.frames.length) return null;
+  const f = runS.frames[clamp(cur, 0, runS.frames.length - 1)], k = IDX[view], a = f.d[k], sn = runS.setup.bg.sn, b = runS.setup.bg;
+  if (view === 'v') return { g: runS.g, a, lo: 0, hi: runS.top[0], ramp: 'heat', label: 'Slip rate, m/s', dp: 2, over: 1 };
+  if (view === 's') return { g: runS.g, a, lo: 0, hi: runS.top[1], ramp: 'heat', label: 'Slip, m', dp: 2 };
+  if (view === 'tau') return { g: runS.g, a, lo: runS.tlo, hi: runS.thi, ramp: 'blue', label: 'Shear stress, MPa', dp: 1, over: 1 };
+  const w = nice(Math.max(2, runS.top[3])); return { g: runS.g, a, lo: sn - w, hi: sn + w, ramp: 'div', label: 'Normal stress (compression), MPa', dp: 1, over: 1 };
+}
+function minmax(a) { let l = Infinity, h = -Infinity; for (const x of a) { if (x < l) l = x; if (x > h) h = x; } return [l, h]; }
+
+const cv = $('cv'), cx = cv.getContext('2d'), off = document.createElement('canvas'), ox = off.getContext('2d');
+let geo = null;
+const FONT = 'system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif';
+function draw() {
+  const W = $('stage').clientWidth; if (!W) return;
+  const nar = W < 480, ml = nar ? 26 : 40, mr = 8, mt = 22, w = W - ml - mr, h = w / 2, H = Math.round(mt + h + 72), dpr = Math.min(3, devicePixelRatio || 1);
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + 'px'; }
+  geo = { ml, mt, w, h };
+  const X = x => ml + (x + 15) / 30 * w, Z = z => mt + z / 15 * h, fg = css('--fg'), mu = css('--muted'), ru = css('--rule'), card = css('--card');
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H); cx.font = `12px ${FONT}`; cx.lineWidth = 1;
+  const L = layer();
+  if (L) {
+    const { g, a, lo, hi } = L, T = lut(L.ramp), im = ox.createImageData(g.nx, g.nz), d = new Uint32Array(im.data.buffer), t32 = new Uint32Array(T.buffer), k = 255 / (hi - lo);
+    for (let i = 0; i < a.length; i++) d[i] = t32[clamp((a[i] - lo) * k + 0.5 | 0, 0, 255)];
+    off.width = g.nx; off.height = g.nz; ox.putImageData(im, 0, 0);
+    cx.save(); cx.beginPath(); cx.rect(ml, mt, w, h); cx.clip(); cx.imageSmoothingEnabled = !L.cells; cx.imageSmoothingQuality = 'high';
+    const px = w / 30 * g.dx; cx.drawImage(off, X(g.x0) - px / 2, Z(g.z0) - px / 2, px * g.nx, px * g.nz);
+    if (view === 'stress') outline(L, X, Z, fg);
+    if (!L.cells && runS && $('fronts').checked) contours(runS, runS.frames[cur] ? runS.frames[cur].t : 0, X, Z, w / 30, view === 'v' ? mu : fg);
+    cx.restore();
+    // colour bar
+    const by = mt + h + 41, bw = Math.min(w, 420), bx = ml;
+    cx.fillStyle = fg; cx.textAlign = 'left'; cx.textBaseline = 'alphabetic'; cx.fillText(L.label, bx, by - 5);
+    for (let i = 0; i < 128; i++) { const q = 4 * (2 * i + 1); cx.fillStyle = `rgb(${T[q]},${T[q + 1]},${T[q + 2]})`; cx.fillRect(bx + i * bw / 128, by, bw / 128 + 0.6, 9); }
+    cx.strokeStyle = ru; cx.strokeRect(bx - .5, by - .5, bw + 1, 10);
+    cx.fillStyle = mu; const n = 4;
+    for (let i = 0; i <= n; i++) { const v = lo + (hi - lo) * i / n; cx.textAlign = i === 0 ? 'left' : i === n ? 'right' : 'center'; cx.fillText((+v.toPrecision(3)) + (i === n && L.over ? '+' : ''), bx + bw * i / n, by + 23); }
+  } else { cx.fillStyle = card; cx.fillRect(ml, mt, w, h); cx.fillStyle = mu; cx.textAlign = 'center'; cx.fillText(job ? 'Starting' : 'Press Run to compute this problem', ml + w / 2, mt + h / 2); }
+  cx.strokeStyle = mu; cx.strokeRect(ml - .5, mt - .5, w + 1, h + 1);
+  // axes
+  cx.fillStyle = mu; cx.textBaseline = 'top'; cx.textAlign = 'center';
+  for (let x = -15; x <= 15; x += 5) { cx.beginPath(); cx.moveTo(X(x), mt + h); cx.lineTo(X(x), mt + h + 4); cx.stroke(); cx.textAlign = x === -15 ? 'left' : x === 15 ? 'right' : 'center'; cx.fillText(x === 15 ? '15 km' : String(x).replace('-', '−'), X(x), mt + h + 7); }
+  cx.textAlign = 'right'; cx.textBaseline = 'middle';
+  for (let z = 0; z <= 15; z += 5) { cx.beginPath(); cx.moveTo(ml - 4, Z(z)); cx.lineTo(ml, Z(z)); cx.stroke(); if (!nar || z) cx.fillText(z, ml - 6, Z(z) + (z === 15 ? -4 : 0)); }
+  const sFree = L && !L.cells ? runS.setup.free : S.free;
+  cx.textBaseline = 'alphabetic'; cx.textAlign = 'left'; cx.fillText(sFree ? 'Ground surface' : 'Top of the fault (no free surface)', ml, mt - 7);
+  if (sFree) { cx.strokeStyle = fg; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(ml, mt); cx.lineTo(ml + w, mt); cx.stroke(); cx.lineWidth = 1; }
+  // stations
+  if (!L || !L.cells) S.st.forEach((q, i) => {
+    const x = X(q[0]), z = Z(q[1]), r = 8, yy = clamp(z, mt + r, mt + h - r), xx = clamp(x, ml + r, ml + w - r);
+    cx.beginPath(); cx.arc(xx, yy, r, 0, 7); cx.fillStyle = css('--' + 'abc'[i]); cx.fill(); cx.lineWidth = 2; cx.strokeStyle = card; cx.stroke(); cx.lineWidth = 1;
+    cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.font = `600 10.5px ${FONT}`; cx.fillText('ABC'[i], xx, yy + .5); cx.font = `12px ${FONT}`;
+  });
+  if (drag && drag.sh) { // rubber band of a shape being drawn
+    const q = drag.sh; if (q.k !== 'b') { cx.strokeStyle = fg; cx.setLineDash([4, 3]); cx.beginPath(); const x0 = X(q.x0), x1 = X(q.x1), z0 = Z(q.z0), z1 = Z(q.z1); if (q.k === 'r') cx.rect(x0, z0, x1 - x0, z1 - z0); else cx.ellipse((x0 + x1) / 2, (z0 + z1) / 2, Math.abs(x1 - x0) / 2, Math.abs(z1 - z0) / 2, 0, 0, 7); cx.stroke(); cx.setLineDash([]); }
+  } else if (hover && painting() && 'bx'.includes(tool)) { cx.strokeStyle = fg; cx.beginPath(); cx.arc(X(hover[0]), Z(hover[1]), brushW() / 60 * w, 0, 7); cx.stroke(); }
+  readout(L);
+}
+// outline of the cells where the initial shear stress exceeds the strength
+function outline({ g, F }, X, Z, fg) {
+  const on = (i, j) => { if (i < 0 || j < 0 || i >= g.nx || j >= g.nz) return false; const k = j * g.nx + i; return F.t0[k] >= F.mus[k] * S.bg.sn; }, d = g.dx / 2;
+  cx.strokeStyle = fg; cx.lineWidth = 2; cx.beginPath();
+  for (let j = 0; j < g.nz; j++) for (let i = 0; i < g.nx; i++) if (on(i, j)) {
+    const x = g.x0 + i * g.dx, z = g.z0 + j * g.dx, l = X(x - d), r = X(x + d), t = Z(z - d), b = Z(z + d);
+    if (!on(i - 1, j)) { cx.moveTo(l, t); cx.lineTo(l, b); } if (!on(i + 1, j)) { cx.moveTo(r, t); cx.lineTo(r, b); }
+    if (!on(i, j - 1)) { cx.moveTo(l, t); cx.lineTo(r, t); } if (!on(i, j + 1)) { cx.moveTo(l, b); cx.lineTo(r, b); }
+  }
+  cx.stroke(); cx.lineWidth = 1;
+}
+// rupture time contours at whole seconds up to time t (marching squares, path kept per level)
+function contours(r, t, X, Z, sc, col) {
+  if (!r.trup) return;
+  if (!r.paths) r.paths = {};
+  const { g, trup } = r, a = k => trup[k] < 0 ? 1e3 : trup[k];
+  cx.save(); cx.translate(X(0), Z(0)); cx.scale(sc, sc); cx.lineWidth = 1 / sc; cx.strokeStyle = col; cx.globalAlpha = .75;
+  for (let lev = 1; lev <= t + 1e-6; lev++) {
+    let P = r.paths[lev];
+    if (!P) {
+      P = new Path2D();
+      for (let j = 0; j < g.nz - 1; j++) for (let i = 0; i < g.nx - 1; i++) {
+        const k = j * g.nx + i, v = [a(k), a(k + 1), a(k + g.nx + 1), a(k + g.nx)], c = [[0, 0], [1, 0], [1, 1], [0, 1]], pts = [];
+        for (let e = 0; e < 4; e++) { const p = v[e], q = v[(e + 1) % 4]; if ((p <= lev) !== (q <= lev)) { const f = Math.max(p, q) > 999 ? .5 : (lev - p) / (q - p), A = c[e], B = c[(e + 1) % 4]; pts.push([g.x0 + (i + A[0] + f * (B[0] - A[0])) * g.dx, g.z0 + (j + A[1] + f * (B[1] - A[1])) * g.dx]); } }
+        for (let e = 0; e + 1 < pts.length; e += 2) { P.moveTo(...pts[e]); P.lineTo(...pts[e + 1]); }
+      }
+      if (r.done) r.paths[lev] = P;
+    }
+    cx.stroke(P);
+  }
+  cx.restore();
+}
+function readout(L) {
+  let t = '';
+  if (L && hover) {
+    const g = L.g, i = Math.round((hover[0] - g.x0) / g.dx), j = Math.round((hover[1] - g.z0) / g.dx);
+    if (i >= 0 && j >= 0 && i < g.nx && j < g.nz) {
+      const k = j * g.nx + i; t = `${(g.x0 + i * g.dx).toFixed(1).replace('-', '−')} km along, ${(g.z0 + j * g.dx).toFixed(1)} km deep: `;
+      if (view === 'stress') t += `${L.F.t0[k].toFixed(1)} MPa, strength ${(L.F.mus[k] * S.bg.sn).toFixed(1)} MPa`;
+      else if (view === 'friction') t += `static ${+L.F.mus[k].toFixed(3)}, dynamic ${+L.F.mud[k].toFixed(3)}, slip distance ${+L.F.dc[k].toFixed(2)} m`;
+      else { t += `${L.a[k].toFixed(L.dp)} ${{ v: 'm/s', s: 'm', tau: 'MPa', sn: 'MPa' }[view]}`; if (runS.trup) t += runS.trup[k] < 0 ? ', not ruptured' : `, ruptured at ${runS.trup[k].toFixed(2)} s`; }
+    }
+  }
+  $('read').textContent = t;
+}
+let dirty = false; const redraw = () => { if (!dirty) { dirty = true; requestAnimationFrame(() => { dirty = false; draw(); }); } };
+
+// ---- station histories ----
+const NS = 'http://www.w3.org/2000/svg', el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+function cellOf(g, q) { return clamp(Math.round((q[1] - g.z0) / g.dx), 0, g.nz - 1) * g.nx + clamp(Math.round((q[0] - g.x0) / g.dx), 0, g.nx - 1); }
+function plot(box, k) {
+  const W = Math.max(260, box.clientWidth || 400), H = Math.round(clamp(W * .5, 170, 250)), ml = 38, mr = 20, mt = 8, mb = 34, w = W - ml - mr, h = H - mt - mb;
+  box.textContent = ''; const s = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Station histories' }, box), fr = runS ? runS.frames : [], T = (runS || { setup: S }).setup.T;
+  const ser = runS ? S.st.map(q => { const c = cellOf(runS.g, q); return fr.map(f => f.d[k][c]); }) : [];
+  let lo = Infinity, hi = -Infinity; for (const a of ser) for (const v of a) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  if (!(hi > -Infinity)) { lo = 0; hi = 1; }
+  if (k < 2) lo = 0;
+  const step = nice(Math.max(hi - lo, k < 2 ? .5 : 4) / 4); lo = Math.floor(lo / step + 1e-9) * step; hi = Math.max(lo + step, Math.ceil(hi / step - 1e-9) * step);
+  const X = t => ml + t / T * w, Y = v => mt + h - (v - lo) / (hi - lo) * h, tx = (x, y, t, a) => { const e = el('text', { x, y, 'text-anchor': a, fill: 'var(--muted)', 'font-size': 12 }, s); e.textContent = t; };
+  for (let v = lo; v <= hi + step / 2; v += step) { el('line', { x1: ml, x2: ml + w, y1: Y(v), y2: Y(v), stroke: 'var(--rule)' }, s); tx(ml - 6, Y(v) + 4, +v.toFixed(2), 'end'); }
+  const ts = T > 8 ? 2 : 1; for (let t = 0; t <= T + 1e-9; t += ts) tx(X(t), mt + h + 16, t, 'middle'); tx(ml + w / 2, mt + h + 31, 'Time, s', 'middle');
+  const ends = [];
+  ser.forEach((a, i) => {
+    if (!a.length) return;
+    el('polyline', { points: a.map((v, j) => X(fr[j].t).toFixed(1) + ',' + Y(v).toFixed(1)).join(' '), fill: 'none', stroke: `var(--${'abc'[i]})`, 'stroke-width': 2, 'stroke-linejoin': 'round' }, s);
+    ends.push([Y(a[a.length - 1]), i]);
+  });
+  ends.sort((a, b) => a[0] - b[0]); for (let i = 1; i < ends.length; i++) ends[i][0] = Math.max(ends[i][0], ends[i - 1][0] + 12);
+  const over = ends.length ? ends[ends.length - 1][0] - (mt + h) : 0; if (over > 0) for (let i = ends.length - 1; i >= 0; i--) ends[i][0] = Math.min(ends[i][0], mt + h - 12 * (ends.length - 1 - i));
+  if (fr.length) for (const [y, i] of ends) { const e = el('text', { x: X(fr[fr.length - 1].t) + 5, y: y + 4, fill: 'var(--fg)', 'font-size': 12, 'font-weight': 600 }, s); e.textContent = 'ABC'[i]; }
+  const now = el('line', { y1: mt, y2: mt + h, stroke: 'var(--fg)', 'stroke-width': 1 }, s), tip = el('g', { 'pointer-events': 'none' }, s);
+  const o = { s, X, Y, ser, fr, now, tip, ml, w, mt, T, k, W }; mark(o); s.style.cursor = 'crosshair'; s.style.touchAction = 'pan-y';
+  const at = e => { const r = s.getBoundingClientRect(), t = ((e.clientX - r.left) * W / r.width - ml) / w * T; let b = 0; fr.forEach((f, i) => { if (Math.abs(f.t - t) < Math.abs(fr[b].t - t)) b = i; }); return b; };
+  const go = e => { if (!fr.length || !runS.done) return; pause(); seek(at(e)); showTip(o, cur); };
+  s.onpointerdown = go; s.onpointermove = e => { if (fr.length) e.buttons ? go(e) : showTip(o, at(e)); }; s.onpointerleave = () => { tip.textContent = ''; };
+  return o;
+}
+function showTip(o, i) {
+  o.tip.textContent = ''; const f = o.fr[i]; if (!f) return;
+  const x = o.X(f.t), bx = x > o.ml + o.w / 2 ? x - 96 : x + 8;
+  el('rect', { x: bx, y: o.mt, width: 88, height: 66, rx: 4, fill: 'var(--card)', stroke: 'var(--rule)' }, o.tip);
+  const put = (y, t, c) => { const e = el('text', { x: bx + 8 + (c ? 13 : 0), y, fill: c ? 'var(--fg)' : 'var(--muted)', 'font-size': 12 }, o.tip); e.textContent = t; if (c) el('circle', { cx: bx + 12, cy: y - 4, r: 4, fill: c }, o.tip); };
+  put(o.mt + 15, f.t.toFixed(2) + ' s'); o.ser.forEach((a, j) => { put(o.mt + 30 + 14 * j, `${'ABC'[j]}  ${a[i].toFixed(o.k < 2 ? 2 : 1)}`, `var(--${'abc'[j]})`); el('circle', { cx: x, cy: o.Y(a[i]), r: 3.5, fill: `var(--${'abc'[j]})`, stroke: 'var(--card)', 'stroke-width': 1.5 }, o.tip); });
+}
+let plots = [];
+function mark(o) { const f = o.fr[clamp(cur, 0, o.fr.length - 1)], x = f ? o.X(f.t) : -99; o.now.setAttribute('x1', x); o.now.setAttribute('x2', x); o.now.style.display = f ? '' : 'none'; }
+function drawPlots() { plots = [plot($('p0'), 0), plot($('p1'), +$('q1').value)]; table(); }
+function buildTable() {
+  $('stb').innerHTML = [0, 1, 2].map(i => `<tr><td><span class="key" style="background:var(--${'abc'[i]})"></span>${'ABC'[i]}</td><td><input type="number" min="-15" max="15" step="0.5" data-st="${i}0" aria-label="Station ${'ABC'[i]}, km along the fault"></td><td><input type="number" min="0" max="15" step="0.5" data-st="${i}1" aria-label="Station ${'ABC'[i]}, depth in km"></td><td></td><td></td><td></td></tr>`).join('');
+  all('[data-st]').forEach(e => e.onchange = () => { const [i, j] = e.dataset.st; const v = parseFloat(e.value); if (Number.isFinite(v)) S.st[i][j] = clamp(v, j === '0' ? -15 : 0, 15); drawPlots(); redraw(); });
+}
+function table() {
+  [...$('stb').rows].forEach((r, i) => {
+    r.querySelectorAll('input').forEach((e, j) => { if (document.activeElement !== e || drag) e.value = +S.st[i][j].toFixed(1); });
+    const d = runS && runS.done, c = d ? cellOf(runS.g, S.st[i]) : 0, L = runS && runS.frames[runS.frames.length - 1];
+    r.cells[3].textContent = d ? (runS.trup[c] < 0 ? 'does not slip' : runS.trup[c].toFixed(2)) : '–'; r.cells[4].textContent = d ? runS.vpk[c].toFixed(2) : '–'; r.cells[5].textContent = d ? L.d[1][c].toFixed(2) : '–';
+  });
+}
+
+// ---- running ----
+let blobURL = null;
+function workerURL() { return blobURL || (blobURL = URL.createObjectURL(new Blob([$('core').textContent, $('wk').textContent], { type: 'text/javascript' }))); }
+function stop() { if (job) { job.ws.forEach(w => w.terminate()); job = null; } $('run').textContent = 'Run'; }
+function check() { // reasons why a run would be empty or uniform
+  const g = gridOf(S, 600 >= res ? res : 600), F = fieldsOf(S, g); let n = 0; for (let k = 0; k < F.t0.length; k++) if (F.t0[k] >= F.mus[k] * S.bg.sn) n++;
+  if (!n) return 'Nothing will slip: the shear stress is below the strength everywhere. Paint a loading patch above ' + (S.bg.mus * S.bg.sn).toFixed(1) + ' MPa.';
+  if (n > 0.6 * F.t0.length) return 'Most of the fault is loaded above its strength, so it slips all at once.';
+  if (S.bg.t0 <= S.bg.mud * S.bg.sn) return 'Outside the patches the shear stress is below the dynamic strength (' + (S.bg.mud * S.bg.sn).toFixed(1) + ' MPa), so the rupture will probably die out.';
+  return '';
+}
+function run() {
+  stop(); pause();
+  const setup = clean(clone(S)), p = problemOf(setup, res), every = Math.max(1, Math.round(0.04 / p.dt)), K = clamp(cores - 1, 0, 7), ws = [];
+  runS = { setup, key: keyOf(S), g: p.g, frames: [], trup: null, done: false, top: [1, 1, 0, 0], tlo: 0, thi: 1 };
+  const [tmn, tmx] = minmax(p.f.t0); let smx = 0, dmn = Infinity; for (let i = 0; i < p.f.lock.length; i++) if (!p.f.lock[i]) { smx = Math.max(smx, p.f.mus[i]); dmn = Math.min(dmn, p.f.mud[i]); }
+  runS.tlo = Math.max(0, Math.floor((Math.min(dmn * setup.bg.sn, tmn) - 5) / 5) * 5); runS.thi = Math.ceil(Math.max(smx * setup.bg.sn, tmx) / 5) * 5;
+  cur = 0; follow = true; if (view === 'stress' || view === 'friction') setView('v');
+  $('run').textContent = 'Stop'; $('scrub').max = 0; status('Starting');
+  const J = job = { ws }, live = new Float32Array(p.g.nx * p.g.nz).fill(-1); runS.trup = live; let lastPlot = 0;
+  const fail = m => { if (job !== J) return; stop(); status(/memory|allocation/i.test(m) ? 'Your device does not have enough memory for this run. Choose a coarser grid or a shorter duration.' : 'The run could not be started in this browser (' + m + '). A current version of Chrome, Edge, Firefox or Safari is needed.', 1); redraw(); };
+  try {
+    const ports = [], url = workerURL(), mk = () => { const w = new Worker(url); w.onerror = e => fail(e.message || 'worker error'); ws.push(w); return w; };
+    for (let i = 0; i < K; i++) { const c = new MessageChannel(), w = mk(); w.postMessage({ role: 'helper', port: c.port1 }, [c.port1]); ports.push(c.port2); }
+    const w = mk();
+    w.onmessage = e => {
+      if (job !== J) return; const m = e.data;
+      if (m.error) return fail(m.error);
+      if (m.frame) {
+        const v = m.frame[0], sn = setup.bg.sn; let a = 0, b = 0, c = 0; for (let i = 0; i < v.length; i++) { if (v[i] > a) a = v[i]; if (m.frame[1][i] > b) b = m.frame[1][i]; const q = Math.abs(m.frame[3][i] - sn); if (q > c) c = q; if (v[i] > 1e-3 && live[i] < 0) live[i] = m.t; }
+        runS.top[0] = Math.max(runS.top[0], rtop(0.45 * a)); runS.top[1] = Math.max(runS.top[1], rtop(b)); runS.top[3] = Math.max(runS.top[3], 0.6 * c);
+        runS.frames.push({ t: m.t, d: m.frame }); $('scrub').max = runS.frames.length - 1; if (follow) seek(runS.frames.length - 1);
+        $('prog').firstChild.style.width = 100 * m.t / (p.nt * p.dt) + '%';
+        const now = performance.now(); if (now - lastPlot > 400) { lastPlot = now; status(`Computing: ${m.t.toFixed(1)} of ${setup.T} s`); drawPlots(); }
+        return;
+      }
+      if (m.done) {
+        Object.assign(runS, { trup: m.trup, vpk: m.vpk, done: true, paths: null }); stop();
+        status(`${p.nt} time steps on a ${p.N1} × ${p.N3} grid in ${(m.ms / 1000).toFixed(1)} s, using ${m.threads} ${m.threads > 1 ? 'processor cores' : 'processor core'}.` + (m.opened ? ' The normal stress fell to zero in places; there the two sides would separate, which this page does not model.' : ''));
+        drawPlots(); redraw(); if (follow && !calm && !painting()) { seek(0); play(); }
+      }
+    };
+    w.postMessage({ role: 'engine', wasm: wasmBytes, p, ports, every }, ports);
+  } catch (err) { fail(String(err.message || err)); }
+  drawPlots(); redraw();
+}
+let statusMsg = '';
+function status(t) { statusMsg = t; showStatus(); }
+function showStatus() {
+  const stale = runS && !job && runS.key !== keyOf(S), c = job ? '' : check();
+  $('status').textContent = ''; const add = (t, k) => { if (!t) return; const d = document.createElement('div'); d.textContent = t; if (k) d.className = 'warn'; $('status').append(d); };
+  if (!stale) add(statusMsg); else add('The setup has changed since the last run.'); add(c, 1);
+}
+const keyOf = s => JSON.stringify([s.bg, s.far, s.near, s.free, s.T, s.shapes, res]);
+
+// ---- playback ----
+let raf = 0, tPrev = 0, tPlay = 0;
+function seek(i) { if (!runS || !runS.frames.length) return; cur = clamp(i, 0, runS.frames.length - 1); $('scrub').value = cur; $('time').textContent = runS.frames[cur].t.toFixed(2) + ' s'; plots.forEach(mark); redraw(); }
+function play() { if (!runS || !runS.done) return; if (cur >= runS.frames.length - 1) seek(0); playing = true; $('play').textContent = 'Pause'; tPlay = runS.frames[cur].t; tPrev = performance.now(); raf = requestAnimationFrame(tick); }
+function pause() { playing = false; cancelAnimationFrame(raf); $('play').textContent = 'Play'; }
+function tick(now) {
+  if (!playing) return; tPlay += Math.min(.1, (now - tPrev) / 1000) * +$('speed').value; tPrev = now;
+  const f = runS.frames; let i = cur; while (i < f.length - 1 && f[i + 1].t <= tPlay) i++;
+  if (i !== cur) seek(i); if (i >= f.length - 1) return pause(); raf = requestAnimationFrame(tick);
+}
+
+// ---- controls ----
+const painting = () => view === 'stress' || view === 'friction';
+function setView(v) {
+  view = v; all('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === v)); const P = painting();
+  $('paintbar').hidden = !P; $('playbar').hidden = P; cv.classList.toggle('paint', P); if (P) pause();
+  $('pstress').hidden = v !== 'stress'; $('pfric').hidden = $('fshow').hidden = v !== 'friction'; toolUI(); redraw();
+}
+function toolUI() {
+  all('[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === tool)); all('[data-fr]').forEach(b => b.setAttribute('aria-pressed', b.dataset.fr === frShow));
+  $('wbrush').hidden = !'bx'.includes(tool);
+  $('hint').textContent = view === 'stress' ? '' : 'A friction patch sets all three values together.';
+  if (view === 'stress') $('hint').textContent = `Slip starts at once inside the outline, where the loading exceeds the strength (${(S.bg.mus * S.bg.sn).toFixed(1)} MPa outside friction patches).`;
+}
+const brushW = () => clamp(+$('bw').value || 2, .6, 8);
+const patchV = () => view === 'stress' ? clamp(+$('pt').value || 0, 0, 200) : [clamp(+$('ps').value || 0, 0, 1.5), clamp(+$('pd').value || 0, 0, 1.5), clamp(+$('pc').value || .4, .1, 5)];
+const INP = { bt: ['bg', 't0'], bn: ['bg', 'sn'], bs: ['bg', 'mus'], bd: ['bg', 'mud'], bc: ['bg', 'dc'], fcs: ['far', 'cs'], fro: ['far', 'rho'], ncs: ['near', 'cs'], nro: ['near', 'rho'], bT: [null, 'T'] };
+function sync() {
+  for (const id in INP) { const [o, k] = INP[id]; $(id).value = o ? S[o][k] : S[k]; }
+  const same = $('same').checked; $('farbox').hidden = same; $('nearcap').hidden = same; $('free').checked = S.free; $('res').value = res;
+  $('fcp').textContent = Math.round(S.far.cs * R3); $('ncp').textContent = Math.round(S.near.cs * R3); $('undo').disabled = $('clear').disabled = !S.shapes.length;
+  all('#examples button').forEach(b => b.setAttribute('aria-pressed', b.dataset.ex === exKey)); $('exnote').textContent = exKey ? EXAMPLES[exKey].note : 'Your own problem. Press Run to compute it.'; if (S) toolUI();
+}
+function changed() { exKey = null; if ($('same').checked) S.far = clone(S.near); sync(); showStatus(); redraw(); }
+function load(s, key) { S = clean(clone(s)); exKey = key; $('same').checked = S.far.cs === S.near.cs && S.far.rho === S.near.rho; sync(); run(); }
+for (const id in INP) $(id).onchange = e => { const [o, k] = INP[id], v = parseFloat(e.target.value), t = o ? S[o] : S; if (Number.isFinite(v)) t[k] = clamp(v, ...LIM[k]); changed(); };
+$('same').onchange = changed; $('free').onchange = e => { S.free = e.target.checked; changed(); };
+$('res').onchange = e => { res = +e.target.value; showStatus(); redraw(); };
+for (const k in EXAMPLES) { const b = document.createElement('button'); b.textContent = EXAMPLES[k].name; b.dataset.ex = k; b.onclick = () => load(EXAMPLES[k], k); $('examples').append(b); }
+all('[data-view]').forEach(b => b.onclick = () => setView(b.dataset.view)); all('[data-tool]').forEach(b => b.onclick = () => { tool = b.dataset.tool; toolUI(); redraw(); }); all('[data-fr]').forEach(b => b.onclick = () => { frShow = b.dataset.fr; toolUI(); redraw(); });
+$('undo').onclick = () => { S.shapes.pop(); changed(); }; $('clear').onclick = () => { S.shapes = []; changed(); };
+$('run').onclick = () => { if (job) { stop(); if (runS) { runS = null; $('scrub').max = 0; $('time').textContent = '0.00 s'; } $('prog').firstChild.style.width = 0; status('Stopped.'); drawPlots(); redraw(); } else run(); };
+$('play').onclick = () => playing ? pause() : play(); $('scrub').oninput = e => { pause(); follow = false; seek(+e.target.value); if (runS && +e.target.value === runS.frames.length - 1) follow = true; };
+$('fronts').onchange = redraw; $('q1').onchange = drawPlots;
+$('share').onclick = async () => {
+  const s = clone(S); s.res = res; const u = location.href.split('#')[0] + '#' + btoa(JSON.stringify(s)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  try { await navigator.clipboard.writeText(u); $('share').textContent = 'Link copied'; } catch (e) { history.replaceState(null, '', u); $('share').textContent = 'Link is in the address bar'; } setTimeout(() => $('share').textContent = 'Copy link', 2500);
+};
+// pointer on the fault
+const pos = e => { const r = cv.getBoundingClientRect(); return [((e.clientX - r.left - geo.ml) / geo.w) * 30 - 15, (e.clientY - r.top - geo.mt) / geo.h * 15]; }, r1 = x => Math.round(x * 20) / 20, inb = q => [r1(clamp(q[0], -15.5, 15.5)), r1(clamp(q[1], -.5, 15.5))];
+cv.onpointerdown = e => {
+  if (e.button || !geo) return; const q = pos(e); if (q[0] < -16 || q[0] > 16 || q[1] < -1 || q[1] > 16) return;
+  if (painting()) {
+    const c = inb(q), L = view === 'stress' ? 's' : 'f', v = tool === 'x' ? null : patchV();
+    const sh = 'bx'.includes(tool) ? { L, k: 'b', w: brushW(), p: [c], v } : { L, k: tool, x0: c[0], z0: c[1], x1: c[0], z1: c[1], v };
+    S.shapes.push(sh); drag = { sh }; hover = q;
+  } else {
+    let b = -1, bd = (e.pointerType === 'touch' ? 26 : 16) / geo.w * 30; S.st.forEach((s, i) => { const d = Math.hypot(clamp(s[0], -14.7, 14.7) - q[0], clamp(s[1], .3, 14.7) - q[1]); if (d < bd) { bd = d; b = i; } });
+    if (b < 0) { hover = q; redraw(); return; } drag = { st: b };
+  }
+  cv.setPointerCapture(e.pointerId); e.preventDefault(); redraw();
+};
+cv.addEventListener('touchstart', e => { if (drag) e.preventDefault(); }, { passive: false });
+cv.onpointermove = e => {
+  if (!geo) return; const q = hover = pos(e);
+  if (drag && drag.sh) { const c = inb(q), s = drag.sh; if (s.k === 'b') { const l = s.p[s.p.length - 1]; if (Math.hypot(l[0] - c[0], l[1] - c[1]) > .15) s.p.push(c); } else { s.x1 = c[0]; s.z1 = c[1]; } }
+  else if (drag) { S.st[drag.st] = [clamp(Math.round(q[0] * 10) / 10, -15, 15), clamp(Math.round(q[1] * 10) / 10, 0, 15)]; if (!drag.w) { drag.w = 1; requestAnimationFrame(() => { if (drag) drag.w = 0; drawPlots(); }); } }
+  redraw();
+};
+const up = () => { if (!drag) return; const d = drag; drag = null; if (d.sh) { if (d.sh.k !== 'b' && (d.sh.x0 === d.sh.x1 || d.sh.z0 === d.sh.z1)) { S.shapes.pop(); redraw(); } else changed(); } else { drawPlots(); redraw(); } };
+cv.onpointerup = up; cv.onpointercancel = up; cv.onpointerleave = () => { if (!drag) { hover = null; redraw(); } };
+new ResizeObserver(() => { redraw(); drawPlots(); }).observe($('stage')); dark.onchange = () => { redraw(); drawPlots(); };
+
+buildTable();
+let first = null; try { if (location.hash.length > 20) { const o = JSON.parse(atob(location.hash.slice(1).replace(/-/g, '+').replace(/_/g, '/'))); if (GRIDS[o.res]) res = o.res; first = clean(o); } } catch (e) { first = null; }
+S = clean(clone(first || EXAMPLES.tpv5)); setView('v'); first ? load(first, null) : load(EXAMPLES.tpv5, 'tpv5');
+</script>
+</body>
+</html>
