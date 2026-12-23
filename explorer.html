@@ -789,7 +789,7 @@ new ResizeObserver(() => { redraw(); drawPlots(); }).observe($('stage')); dark.o
 
 buildTable();
 let first = null; try { if (location.hash.length > 20) { const o = JSON.parse(atob(location.hash.slice(1).replace(/-/g, '+').replace(/_/g, '/'))); if (GRIDS[o.res]) res = o.res; first = clean(o); } } catch (e) { first = null; }
-const ex0 = !first && Object.prototype.hasOwnProperty.call(EXAMPLES, Q.get('ex') || '') ? Q.get('ex') : 'tpv5';
+const ex0 = !first && Object.prototype.hasOwnProperty.call(EXAMPLES, Q.get('ex') || '') ? Q.get('ex') : EMBED ? 'tpv6' : 'tpv5';
 if (EMBED && !first) res = 300; if (GRIDS[Q.get('grid')]) res = +Q.get('grid');
 S = clean(clone(first || EXAMPLES[ex0])); setView('v');
 const begin = () => { first ? load(first, null) : load(EXAMPLES[ex0], ex0); if (['v', 's', 'tau', 'sn'].includes(Q.get('view'))) { setView(Q.get('view')); showStatus(); } };
