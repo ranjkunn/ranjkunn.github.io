@@ -146,6 +146,7 @@
       <label class="f"><span>S-wave speed</span><input type="number" id="ncs" min="1500" max="5000" step="50"><span>m/s</span></label>
       <label class="f"><span>Density</span><input type="number" id="nro" min="1500" max="4000" step="50"><span>kg/m³</span></label>
       <div class="f cap"><span>P-wave speed</span><span id="ncp"></span><span>m/s</span></div>
+      <div id="illnote" class="cap warn" hidden style="margin:.5rem 0 .6rem">The two rocks differ. Sliding between different materials with this friction law can be ill-posed: ripples at the shortest wavelengths grow, and details of the result change with the grid spacing. That is a property of the physical model, not a numerical error. <a href="#illposed">More</a></div>
       <label class="ck"><input type="checkbox" id="free"> Free surface at the top</label>
     </fieldset>
     <fieldset><legend>Fault outside the patches</legend>
@@ -172,7 +173,7 @@
     <li>Poisson's ratio is 0.25 in both materials, so the P-wave speed is always 1.73 times the S-wave speed.</li>
     <li>The free surface is represented by a mirror image of the fault above the ground. This removes the shear stress on the ground surface but not the vertical normal stress, so it is an approximation.</li>
     <li>The method repeats the fault periodically, every 76.8 km along its length. Late in a long run, waves from the neighbouring copies can arrive.</li>
-    <li>With different rocks and this simple friction law, details of the sharp pulse depend on the grid.</li>
+    <li id="illposed">With different rocks on the two sides, slip changes the normal stress, and sliding at a constant friction coefficient can be ill-posed (<a href="https://doi.org/10.1115/1.2896013">Adams 1995</a>; <a href="https://doi.org/10.1016/S0022-5096(00)00029-6">Ranjith and Rice 2001</a>): a disturbance grows faster the shorter its wavelength, so details of the sharp slip pulse change with the grid spacing, however fine the grid is made. This is a property of the physical model, not an error of the numerical method. It happens at any friction coefficient when the two rocks are similar enough for a generalised Rayleigh wave to exist at their interface, and above a critical friction coefficient when they differ more. A friction law in which the strength responds to a change of normal stress gradually, not at once, removes it; this page does not include one.</li>
     <li>The two sides are not allowed to separate. If the normal stress falls to zero somewhere, the page says so.</li>
   </ul>
   <p>Everything runs on your own device; nothing is sent anywhere.</p>
@@ -730,7 +731,7 @@ const patchV = () => view === 'stress' ? clamp(+$('pt').value || 0, 0, 200) : [c
 const INP = { bt: ['bg', 't0'], bn: ['bg', 'sn'], bs: ['bg', 'mus'], bd: ['bg', 'mud'], bc: ['bg', 'dc'], fcs: ['far', 'cs'], fro: ['far', 'rho'], ncs: ['near', 'cs'], nro: ['near', 'rho'], bT: [null, 'T'] };
 function sync() {
   for (const id in INP) { const [o, k] = INP[id]; $(id).value = o ? S[o][k] : S[k]; }
-  const same = $('same').checked; $('farbox').hidden = same; $('nearcap').hidden = same; $('free').checked = S.free; $('res').value = res;
+  const same = $('same').checked; $('farbox').hidden = same; $('nearcap').hidden = same; $('illnote').hidden = S.far.cs === S.near.cs && S.far.rho === S.near.rho; $('free').checked = S.free; $('res').value = res;
   $('fcp').textContent = Math.round(S.far.cs * R3); $('ncp').textContent = Math.round(S.near.cs * R3); $('undo').disabled = $('clear').disabled = !S.shapes.length;
   all('#examples button').forEach(b => b.setAttribute('aria-pressed', b.dataset.ex === exKey)); $('exnote').textContent = exKey ? EXAMPLES[exKey].note : 'Your own problem. Press Run to compute it.'; if (S) toolUI();
 }
