@@ -515,6 +515,21 @@ function minmax(a) { let l = Infinity, h = -Infinity; for (const x of a) { if (x
 const cv = $('cv'), cx = cv.getContext('2d'), off = document.createElement('canvas'), ox = off.getContext('2d');
 let geo = null;
 const FONT = 'system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif';
+// enlarge a field u times in each direction with the Mitchell-Netravali cubic (smooth, with almost no overshoot)
+const ENL = {};
+function enlarge(a, nx, nz, u) {
+  const key = nx + 'x' + nz + 'x' + u; let E = ENL[key];
+  if (!E) {
+    const m = x => { x = Math.abs(x); return x < 1 ? (7 * x * x * x - 12 * x * x + 16 / 3) / 6 : x < 2 ? (-7 / 3 * x * x * x + 12 * x * x - 20 * x + 32 / 3) / 6 : 0; };
+    const wt = new Float32Array(4 * u), sh = new Int8Array(u);
+    for (let p = 0; p < u; p++) { let f = (p + .5) / u - .5; sh[p] = f < 0 ? -1 : 0; if (f < 0) f += 1; wt[4 * p] = m(f + 1); wt[4 * p + 1] = m(f); wt[4 * p + 2] = m(1 - f); wt[4 * p + 3] = m(2 - f); }
+    E = ENL[key] = { wt, sh, t: new Float32Array(nx * u * nz), o: new Float32Array(nx * u * nz * u) };
+  }
+  const { wt, sh, t, o } = E, NX = nx * u, NZ = nz * u;
+  for (let z = 0; z < nz; z++) { const r = z * nx, R = z * NX; for (let X = 0; X < NX; X++) { const p = X % u, i = (X / u | 0) + sh[p], i0 = i < 1 ? 0 : i - 1, i1 = i < 0 ? 0 : i, i2 = i + 1 > nx - 1 ? nx - 1 : i + 1, i3 = i + 2 > nx - 1 ? nx - 1 : i + 2; t[R + X] = wt[4 * p] * a[r + i0] + wt[4 * p + 1] * a[r + i1] + wt[4 * p + 2] * a[r + i2] + wt[4 * p + 3] * a[r + i3]; } }
+  for (let Z = 0; Z < NZ; Z++) { const p = Z % u, j = (Z / u | 0) + sh[p], j0 = (j < 1 ? 0 : j - 1) * NX, j1 = (j < 0 ? 0 : j) * NX, j2 = (j + 1 > nz - 1 ? nz - 1 : j + 1) * NX, j3 = (j + 2 > nz - 1 ? nz - 1 : j + 2) * NX, w0 = wt[4 * p], w1 = wt[4 * p + 1], w2 = wt[4 * p + 2], w3 = wt[4 * p + 3], R = Z * NX; for (let X = 0; X < NX; X++) o[R + X] = w0 * t[j0 + X] + w1 * t[j1 + X] + w2 * t[j2 + X] + w3 * t[j3 + X]; }
+  return o;
+}
 function draw() {
   const W = $('stage').clientWidth; if (!W) return;
   const nar = W < 480, ml = nar ? 26 : 40, mr = 8, mt = 22, w = W - ml - mr, h = w / 2, H = Math.round(mt + h + 72), dpr = Math.min(3, devicePixelRatio || 1);
@@ -524,9 +539,11 @@ function draw() {
   cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H); cx.font = `12px ${FONT}`; cx.lineWidth = 1;
   const L = layer();
   if (L) {
-    const { g, a, lo, hi } = L, T = lut(L.ramp), im = ox.createImageData(g.nx, g.nz), d = new Uint32Array(im.data.buffer), t32 = new Uint32Array(T.buffer), k = 255 / (hi - lo);
-    for (let i = 0; i < a.length; i++) d[i] = t32[clamp((a[i] - lo) * k + 0.5 | 0, 0, 255)];
-    off.width = g.nx; off.height = g.nz; ox.putImageData(im, 0, 0);
+    // results are enlarged smoothly (u times) before colouring, so that fronts stay sharp when the picture is large
+    const g = L.g, lo = L.lo, hi = L.hi, u = L.cells ? 1 : clamp(Math.ceil(w * dpr * g.dx / 60), 1, 4), a = u > 1 ? enlarge(L.a, g.nx, g.nz, u) : L.a, nxu = g.nx * u, nzu = g.nz * u;
+    const T = lut(L.ramp), im = ox.createImageData(nxu, nzu), d = new Uint32Array(im.data.buffer), t32 = new Uint32Array(T.buffer), k = 255 / (hi - lo);
+    for (let i = 0; i < nxu * nzu; i++) d[i] = t32[clamp((a[i] - lo) * k + 0.5 | 0, 0, 255)];
+    off.width = nxu; off.height = nzu; ox.putImageData(im, 0, 0);
     cx.save(); cx.beginPath(); cx.rect(ml, mt, w, h); cx.clip(); cx.imageSmoothingEnabled = !L.cells; cx.imageSmoothingQuality = 'high';
     const px = w / 30 * g.dx; cx.drawImage(off, X(g.x0) - px / 2, Z(g.z0) - px / 2, px * g.nx, px * g.nz);
     if (view === 'stress') outline(L, X, Z, fg);
@@ -790,11 +807,13 @@ new ResizeObserver(() => { redraw(); drawPlots(); }).observe($('stage')); dark.o
 buildTable();
 let first = null; try { if (location.hash.length > 20) { const o = JSON.parse(atob(location.hash.slice(1).replace(/-/g, '+').replace(/_/g, '/'))); if (GRIDS[o.res]) res = o.res; first = clean(o); } } catch (e) { first = null; }
 const ex0 = !first && Object.prototype.hasOwnProperty.call(EXAMPLES, Q.get('ex') || '') ? Q.get('ex') : EMBED ? 'tpv6' : 'tpv5';
-if (EMBED && !first) res = 300; if (GRIDS[Q.get('grid')]) res = +Q.get('grid');
+if (GRIDS[Q.get('grid')]) res = +Q.get('grid');
 S = clean(clone(first || EXAMPLES[ex0])); setView('v');
 const begin = () => { first ? load(first, null) : load(EXAMPLES[ex0], ex0); if (['v', 's', 'tau', 'sn'].includes(Q.get('view'))) { setView(Q.get('view')); showStatus(); } };
 if (EMBED) {
   $('elink').href = location.pathname + (first ? location.hash : '?ex=' + ex0);
+  // on a page of this site the click replaces the page; on any other site (which may forbid that) it opens a new tab
+  if (!document.referrer.startsWith(location.origin + '/')) { $('elink').target = '_blank'; $('elink').rel = 'noopener'; $('elink').href = location.origin + $('elink').getAttribute('href'); }
   // start computing only when the frame scrolls into view
   if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); begin(); } }); io.observe(document.body); } else begin();
 } else begin();
