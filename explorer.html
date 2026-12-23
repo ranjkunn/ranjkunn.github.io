@@ -411,6 +411,24 @@ const EXAMPLES = {
       { L: 'f', k: 'e', x0: 5.5, z0: 3, x1: 9, z1: 6.5, v: [0.62, 0.525, 0.4] },
       { L: 's', k: 'e', x0: 11, z0: 9.5, x1: 14.5, z1: 13.5, v: 64 }],
     st: [[-3, 7.5], [0.5, 2], [6, 12]] },
+  lanes: { name: 'Lanes', note: 'The fault is loaded in bands, three more highly than the rest and three less. The rupture starts along the left edge, runs ahead in the loaded bands faster than the shear wave, and the fronts it sheds cross each other behind.',
+    bg: TPV, far: ROCK, near: ROCK, free: false, T: 7.5, shapes: [
+      { L: 's', k: 'r', x0: -14.5, z0: 1, x1: -12.5, z1: 14, v: 81.6 },
+      { L: 's', k: 'r', x0: -12.5, z0: 1.2, x1: 15.5, z1: 3.0, v: 77.5 },
+      { L: 's', k: 'r', x0: -12.5, z0: 3.0, x1: 15.5, z1: 5.4, v: 66 },
+      { L: 's', k: 'r', x0: -12.5, z0: 5.4, x1: 15.5, z1: 7.2, v: 77.5 },
+      { L: 's', k: 'r', x0: -12.5, z0: 7.2, x1: 15.5, z1: 9.6, v: 66 },
+      { L: 's', k: 'r', x0: -12.5, z0: 9.6, x1: 15.5, z1: 11.4, v: 77.5 },
+      { L: 's', k: 'r', x0: -12.5, z0: 11.4, x1: 15.5, z1: 13.8, v: 66 }],
+    st: [[-6, 2.1], [0, 6.3], [6, 10.5]] },
+  slits: { name: 'Two slits', note: 'A wall of very high friction with two openings. The rupture passes through both, the two fronts merge, and on the more highly loaded side beyond a faster front leaps ahead.',
+    bg: TPV, far: ROCK, near: ROCK, free: false, T: 7, shapes: [
+      { L: 's', k: 'r', x0: -13, z0: 6, x1: -10, z1: 9, v: 81.6 },
+      { L: 's', k: 'r', x0: -6.5, z0: -0.5, x1: 15.5, z1: 15.5, v: 75 },
+      { L: 'f', k: 'r', x0: -6.75, z0: -0.5, x1: -5.25, z1: 2.6, v: [1.5, 0.525, 0.4] },
+      { L: 'f', k: 'r', x0: -6.75, z0: 5.8, x1: -5.25, z1: 9.2, v: [1.5, 0.525, 0.4] },
+      { L: 'f', k: 'r', x0: -6.75, z0: 12.4, x1: -5.25, z1: 15.5, v: [1.5, 0.525, 0.4] }],
+    st: [[-9, 7.5], [-2, 7.5], [6, 7.5]] },
 };
 // Points of the fault for a grid: columns i with |x| <= 15 km, rows with 0 <= depth <= 15 km.
 function gridOf(s, res) {
@@ -819,7 +837,7 @@ new ResizeObserver(() => { redraw(); drawPlots(); }).observe($('stage')); dark.o
 
 buildTable();
 let first = null; try { if (location.hash.length > 20) { const o = JSON.parse(atob(location.hash.slice(1).replace(/-/g, '+').replace(/_/g, '/'))); if (GRIDS[o.res]) res = o.res; first = clean(o); } } catch (e) { first = null; }
-const ex0 = !first && Object.prototype.hasOwnProperty.call(EXAMPLES, Q.get('ex') || '') ? Q.get('ex') : EMBED ? 'patch' : 'tpv5';
+const ex0 = !first && Object.prototype.hasOwnProperty.call(EXAMPLES, Q.get('ex') || '') ? Q.get('ex') : EMBED ? 'slits' : 'tpv5';
 if (GRIDS[Q.get('grid')]) res = +Q.get('grid');
 S = clean(clone(first || EXAMPLES[ex0])); setView('v');
 const begin = () => { first ? load(first, null) : load(EXAMPLES[ex0], ex0); if (['v', 's', 'tau', 'sn'].includes(Q.get('view'))) { setView(Q.get('view')); showStatus(); } };
