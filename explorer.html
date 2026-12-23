@@ -185,6 +185,7 @@
     <li>The free surface is represented by a mirror image of the fault above the ground. This removes the shear stress on the ground surface but not the vertical normal stress, so it is an approximation.</li>
     <li>The method repeats the fault periodically, every 76.8 km along its length. Late in a long run, waves from the neighbouring copies can arrive.</li>
     <li id="illposed">With different rocks on the two sides, slip changes the normal stress, and sliding at a constant friction coefficient can be ill-posed (<a href="https://doi.org/10.1115/1.2896013">Adams 1995</a>; <a href="https://doi.org/10.1016/S0022-5096(00)00029-6">Ranjith and Rice 2001</a>): a disturbance grows faster the shorter its wavelength, so details of the sharp slip pulse change with the grid spacing, however fine the grid is made. This is a property of the physical model, not an error of the numerical method. It happens at any friction coefficient when the two rocks are similar enough for a generalised Rayleigh wave to exist at their interface, and above a critical friction coefficient when they differ more. A friction law in which the strength responds to a change of normal stress gradually, not at once, removes it; this page does not include one.</li>
+    <li>A patch whose static friction is 1.5, the largest value allowed, is treated as a barrier that never slips, however high the stress on it becomes.</li>
     <li>The two sides are not allowed to separate. If the normal stress falls to zero somewhere, the page says so.</li>
   </ul>
   <p>Everything runs on your own device; nothing is sent anywhere.</p>
@@ -422,7 +423,7 @@ const EXAMPLES = {
       { L: 's', k: 'r', x0: -12.5, z0: 11.4, x1: 15.5, z1: 13.8, v: 66 }],
     st: [[-6, 2.1], [0, 6.3], [6, 10.5]] },
   slits: { name: 'Two slits', note: 'A wall of very high friction with two openings. The rupture passes through both, the two fronts merge, and on the more highly loaded side beyond a faster front leaps ahead.',
-    bg: TPV, far: ROCK, near: ROCK, free: false, T: 7, shapes: [
+    bg: TPV, far: ROCK, near: ROCK, free: false, T: 12, shapes: [
       { L: 's', k: 'r', x0: -13, z0: 6, x1: -10, z1: 9, v: 81.6 },
       { L: 's', k: 'r', x0: -6.5, z0: -0.5, x1: 15.5, z1: 15.5, v: 75 },
       { L: 'f', k: 'r', x0: -6.75, z0: -0.5, x1: -5.25, z1: 2.6, v: [1.5, 0.525, 0.4] },
@@ -474,7 +475,7 @@ function problemOf(s, res) {
   const f = { t0: new Float32Array(np).fill(s.bg.t0), mus: new Float32Array(np), mud: new Float32Array(np), dc: new Float32Array(np).fill(1), lock: new Float32Array(np).fill(1e6) };
   for (let j = 0, k = 0; j < g.nz; j++) for (let i = 0; i < g.nx; i++, k++) {
     const q = (g.j0 + j) * g.N1 + g.i0 + i;
-    f.t0[q] = F.t0[k]; f.mus[q] = F.mus[k]; f.mud[q] = F.mud[k]; f.dc[q] = F.dc[k]; f.lock[q] = 0;
+    f.t0[q] = F.t0[k]; f.mus[q] = F.mus[k]; f.mud[q] = F.mud[k]; f.dc[q] = F.dc[k]; f.lock[q] = F.mus[k] >= 1.5 ? 1e6 : 0;   // static friction at its upper limit: the patch never slips
   }
   const dt = 0.3464 * dx / Math.max(s.far.cs, s.near.cs);
   return { N1: g.N1, N3: g.N3, L1: PERIOD * 1000, sym: g.sym, cu: s.far.cs, cd: s.near.cs, ru: s.far.rho, rd: s.near.rho, dt, nt: Math.ceil(s.T / dt - 1e-9), sn: -s.bg.sn, f, g };
@@ -783,7 +784,7 @@ function setView(v) {
 function toolUI() {
   all('[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === tool)); all('[data-fr]').forEach(b => b.setAttribute('aria-pressed', b.dataset.fr === frShow));
   $('wbrush').hidden = !'bx'.includes(tool);
-  $('hint').textContent = view === 'stress' ? '' : 'A friction patch sets all three values together.';
+  $('hint').textContent = view === 'stress' ? '' : 'A friction patch sets all three values together. A static value of 1.5, the largest allowed, makes a patch that never slips.';
   if (view === 'stress') $('hint').textContent = `Slip starts at once inside the outline, where the loading exceeds the strength (${(S.bg.mus * S.bg.sn).toFixed(1)} MPa outside friction patches).`;
 }
 const brushW = () => clamp(+$('bw').value || 2, .6, 8);
