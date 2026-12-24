@@ -79,6 +79,7 @@
   #elink { display:none; }
   html.embed, html.embed body { overflow:hidden; background:var(--bg); }
   html.embed main { width:min(100vw, calc((100vh - 80px) * 2)); max-width:none; padding:0; margin:0 auto; }
+  html.embed.tight main { width:100%; }
   html.embed header, html.embed #examples, html.embed #exnote, html.embed .views, html.embed #playbar, html.embed #paintbar, html.embed #hist, html.embed #side, html.embed #about, html.embed footer, html.embed #read { display:none !important; }
   html.embed .cols { display:block; }
   html.embed .card { border:0; padding:0; background:none; }
@@ -424,11 +425,18 @@ const EXAMPLES = {
     st: [[-6, 2.1], [0, 6.3], [6, 10.5]] },
   slits: { name: 'Two slits', note: 'A wall of very high friction with two openings. The rupture passes through both, the two fronts merge, and on the more highly loaded side beyond a faster front leaps ahead.',
     bg: TPV, far: ROCK, near: ROCK, free: false, T: 12, shapes: [
-      { L: 's', k: 'r', x0: -13, z0: 6, x1: -10, z1: 9, v: 81.6 },
+      { L: 's', k: 'r', x0: -13.2, z0: 5.7, x1: -10.2, z1: 9.3, v: 81.6 },
       { L: 's', k: 'r', x0: -6.5, z0: -0.5, x1: 15.5, z1: 15.5, v: 75 },
       { L: 'f', k: 'r', x0: -6.75, z0: -0.5, x1: -5.25, z1: 2.6, v: [1.5, 0.525, 0.4] },
       { L: 'f', k: 'r', x0: -6.75, z0: 5.8, x1: -5.25, z1: 9.2, v: [1.5, 0.525, 0.4] },
       { L: 'f', k: 'r', x0: -6.75, z0: 12.4, x1: -5.25, z1: 15.5, v: [1.5, 0.525, 0.4] }],
+    st: [[-9, 7.5], [-2, 7.5], [6, 7.5]] },
+  slit: { name: 'Single slit', note: 'A wall of very high friction with one opening, 4 km wide. The rupture squeezes through it and spreads out again on the more highly loaded side beyond.',
+    bg: TPV, far: ROCK, near: ROCK, free: false, T: 12, shapes: [
+      { L: 's', k: 'r', x0: -13.2, z0: 5.7, x1: -10.2, z1: 9.3, v: 81.6 },
+      { L: 's', k: 'r', x0: -6.5, z0: -0.5, x1: 15.5, z1: 15.5, v: 75 },
+      { L: 'f', k: 'r', x0: -6.75, z0: -0.5, x1: -5.25, z1: 5.5, v: [1.5, 0.525, 0.4] },
+      { L: 'f', k: 'r', x0: -6.75, z0: 9.5, x1: -5.25, z1: 15.5, v: [1.5, 0.525, 0.4] }],
     st: [[-9, 7.5], [-2, 7.5], [6, 7.5]] },
 };
 // Points of the fault for a grid: columns i with |x| <= 15 km, rows with 0 <= depth <= 15 km.
@@ -564,7 +572,11 @@ function enlarge(a, nx, nz, u) {
 }
 function draw() {
   const W = $('stage').clientWidth; if (!W) return;
-  const nar = W < 480, ml = nar ? 26 : 40, mr = 8, mt = 22, w = W - ml - mr, h = w / 2, H = Math.round(mt + h + 72), dpr = Math.min(3, devicePixelRatio || 1);
+  const nar = W < 480, mr = 8, mt = 22, tight = EMBED && innerWidth < 480;
+  let ml = nar ? 26 : 40, w = W - ml - mr, bar = true;
+  // narrow frame on another page: fit the picture to the frame, without the colour bar if that would leave it much smaller
+  if (tight) { const fit = b => Math.min(innerWidth - ml - mr, 2 * (innerHeight - mt - b)); bar = fit(72) >= 0.9 * fit(24); w = Math.max(80, fit(bar ? 72 : 24)); ml = Math.max(ml, Math.round((innerWidth + ml - mr - w) / 2)); }
+  const h = w / 2, H = Math.round(mt + h + (bar ? 72 : 24)), dpr = Math.min(3, devicePixelRatio || 1);
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + 'px'; }
   geo = { ml, mt, w, h };
   const X = x => ml + (x + 15) / 30 * w, Z = z => mt + z / 15 * h, fg = css('--fg'), mu = css('--muted'), ru = css('--rule'), card = css('--card');
@@ -582,21 +594,23 @@ function draw() {
     if (!L.cells && runS && $('fronts').checked) contours(runS, runS.frames[cur] ? runS.frames[cur].t : 0, X, Z, w / 30, view === 'v' ? mu : fg);
     cx.restore();
     // colour bar
+    if (bar) {
     const by = mt + h + 41, bw = Math.min(w, 420), bx = ml;
     cx.fillStyle = fg; cx.textAlign = 'left'; cx.textBaseline = 'alphabetic'; cx.fillText(L.label, bx, by - 5);
     for (let i = 0; i < 128; i++) { const q = 4 * (2 * i + 1); cx.fillStyle = `rgb(${T[q]},${T[q + 1]},${T[q + 2]})`; cx.fillRect(bx + i * bw / 128, by, bw / 128 + 0.6, 9); }
     cx.strokeStyle = ru; cx.strokeRect(bx - .5, by - .5, bw + 1, 10);
     cx.fillStyle = mu; const n = 4;
     for (let i = 0; i <= n; i++) { const v = lo + (hi - lo) * i / n; cx.textAlign = i === 0 ? 'left' : i === n ? 'right' : 'center'; cx.fillText((+v.toPrecision(3)) + (i === n && L.over ? '+' : ''), bx + bw * i / n, by + 23); }
+    }
   } else { cx.fillStyle = card; cx.fillRect(ml, mt, w, h); cx.fillStyle = mu; cx.textAlign = 'center'; cx.fillText(job ? 'Starting' : 'Press Run to compute this problem', ml + w / 2, mt + h / 2); }
   cx.strokeStyle = mu; cx.strokeRect(ml - .5, mt - .5, w + 1, h + 1);
   // axes
   cx.fillStyle = mu; cx.textBaseline = 'top'; cx.textAlign = 'center';
-  for (let x = -15; x <= 15; x += 5) { cx.beginPath(); cx.moveTo(X(x), mt + h); cx.lineTo(X(x), mt + h + 4); cx.stroke(); cx.textAlign = x === -15 ? 'left' : x === 15 ? 'right' : 'center'; cx.fillText(x === 15 ? '15 km' : String(x).replace('-', '−'), X(x), mt + h + 7); }
+  for (let x = -15; x <= 15; x += 5) { cx.beginPath(); cx.moveTo(X(x), mt + h); cx.lineTo(X(x), mt + h + 4); cx.stroke(); cx.textAlign = x === -15 ? 'left' : x === 15 ? 'right' : 'center'; if (w >= 264 || Math.abs(x) !== 10) cx.fillText(x === 15 ? '15 km' : String(x).replace('-', '−'), X(x), mt + h + 7); }
   cx.textAlign = 'right'; cx.textBaseline = 'middle';
   for (let z = 0; z <= 15; z += 5) { cx.beginPath(); cx.moveTo(ml - 4, Z(z)); cx.lineTo(ml, Z(z)); cx.stroke(); if (!nar || z) cx.fillText(z, ml - 6, Z(z) + (z === 15 ? -4 : 0)); }
   const sFree = L && !L.cells ? runS.setup.free : S.free;
-  cx.textBaseline = 'alphabetic'; cx.textAlign = 'left'; cx.fillText(sFree ? 'Ground surface' : 'Top of the fault (no free surface)', ml, mt - 7);
+  cx.textBaseline = 'alphabetic'; cx.textAlign = 'left'; cx.fillText(sFree ? 'Ground surface' : tight ? 'Top of the fault' : 'Top of the fault (no free surface)', ml, mt - 7);
   if (sFree) { cx.strokeStyle = fg; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(ml, mt); cx.lineTo(ml + w, mt); cx.stroke(); cx.lineWidth = 1; }
   // stations
   if (!EMBED && (!L || !L.cells)) S.st.forEach((q, i) => {
@@ -834,11 +848,11 @@ cv.onpointermove = e => {
 };
 const up = () => { if (!drag) return; const d = drag; drag = null; if (d.sh) { if (d.sh.k !== 'b' && (d.sh.x0 === d.sh.x1 || d.sh.z0 === d.sh.z1)) { S.shapes.pop(); redraw(); } else changed(); } else { drawPlots(); redraw(); } };
 cv.onpointerup = up; cv.onpointercancel = up; cv.onpointerleave = () => { if (!drag) { hover = null; redraw(); } };
-new ResizeObserver(() => { redraw(); drawPlots(); }).observe($('stage')); dark.onchange = () => { redraw(); drawPlots(); };
+new ResizeObserver(() => { redraw(); drawPlots(); }).observe($('stage')); if (EMBED) { const fit = () => { document.documentElement.classList.toggle('tight', innerWidth < 480); redraw(); }; addEventListener('resize', fit); fit(); } dark.onchange = () => { redraw(); drawPlots(); };
 
 buildTable();
 let first = null; try { if (location.hash.length > 20) { const o = JSON.parse(atob(location.hash.slice(1).replace(/-/g, '+').replace(/_/g, '/'))); if (GRIDS[o.res]) res = o.res; first = clean(o); } } catch (e) { first = null; }
-const ex0 = !first && Object.prototype.hasOwnProperty.call(EXAMPLES, Q.get('ex') || '') ? Q.get('ex') : EMBED ? 'slits' : 'tpv5';
+const ex0 = !first && Object.prototype.hasOwnProperty.call(EXAMPLES, Q.get('ex') || '') ? Q.get('ex') : 'slits';
 if (GRIDS[Q.get('grid')]) res = +Q.get('grid');
 S = clean(clone(first || EXAMPLES[ex0])); setView('v');
 const begin = () => { first ? load(first, null) : load(EXAMPLES[ex0], ex0); if (['v', 's', 'tau', 'sn'].includes(Q.get('view'))) { setView(Q.get('view')); showStatus(); } };
