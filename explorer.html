@@ -1,4 +1,7 @@
-<!DOCTYPE html>
+---
+layout: none
+---
+{% raw %}<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -102,16 +105,7 @@
 </head>
 <body>
 <a id="elink" target="_top" aria-label="Open the rupture explorer"><span>Rupture explorer &rarr;</span></a>
-<header class="site">
-  <h1><a href="./">Ranjith Kunnath</a></h1>
-  <p>Professor, Department of Mechanical and Aerospace Engineering</p>
-  <p>École Centrale School of Engineering, Mahindra University, Hyderabad, India</p>
-  <p class="aka">Publishes as K. Ranjith</p>
-  <nav>
-    <a href="./">Home</a><a href="publications.html">Publications</a><a href="software.html">Software</a><a href="explorer.html" aria-current="page">Explorer</a><a href="presentations.html">Presentations</a><a href="projects.html">Projects</a><a href="teaching.html">Teaching</a><a href="honours.html">Honours</a><a href="education.html">Education</a>
-  </nav>
-</header>
-<main>
+{% endraw %}{% include header.html class="site" %}{% raw %}<main>
 <header>
   <h1>Rupture explorer</h1>
   <p>A slip rupture spreading over a fault 30 km long and 15 km deep, computed in your browser with the method of the TBSBIEM code. Change the loading, the friction or the rock, and run it again.</p>
@@ -887,3 +881,4 @@ if (EMBED) {
 </script>
 </body>
 </html>
+{% endraw %}
