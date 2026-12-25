@@ -42,6 +42,10 @@
   footer { margin-top:3.5rem; padding-top:1rem; border-top:1px solid var(--rule); color:var(--muted); font-size:.85rem; }
   @media (max-width:34rem) { dl { grid-template-columns:1fr; gap:0; } dt { margin-top:.7rem; } header h1 { font-size:1.9rem; } }
 </style>
+<script>
+  // Publications, Software and Education used to be sections of this page: send old links to the new pages.
+  if (["#publications", "#software", "#education"].includes(location.hash)) location.replace(location.hash.slice(1) + ".html");
+</script>
 </head>
 <body>
 <main>
@@ -51,7 +55,7 @@
   <p>École Centrale School of Engineering, Mahindra University, Hyderabad, India</p>
   <p class="aka">Publishes as K. Ranjith</p>
   <nav>
-    <a href="#research">Research</a><a href="#openings">Openings</a><a href="#software">Software</a><a href="#publications">Publications</a><a href="presentations.html">Presentations</a><a href="projects.html">Projects</a><a href="teaching.html">Teaching</a><a href="honours.html">Honours</a><a href="#education">Education</a><a href="#contact">Contact</a>
+    <a href="#research">Research</a><a href="#openings">Openings</a><a href="publications.html">Publications</a><a href="software.html">Software</a><a href="presentations.html">Presentations</a><a href="projects.html">Projects</a><a href="teaching.html">Teaching</a><a href="honours.html">Honours</a><a href="education.html">Education</a><a href="#contact">Contact</a>
   </nav>
 </header>
 
@@ -73,59 +77,6 @@
     <p>I have openings for Ph.D. students and postdoctoral researchers in the mechanics of solids: stability of sliding and interfacial waves, dynamic rupture, spectral boundary integral methods and their implementation on GPUs, and metamaterials and flexoelectric solids for the control of friction.</p>
     <p>A strong background in solid mechanics or applied mathematics is expected; experience with scientific computing is welcome for the computational projects. If you are interested, please write to me on <a href="https://www.linkedin.com/in/ranjithkunnath/">LinkedIn</a> with your CV and a few lines on what you would like to work on.</p>
   </div>
-</section>
-
-<section id="software">
-  <h2>Software</h2>
-  <div class="card">
-    <h3>TBSBIEM</h3>
-    <p>An open-source Fortran code for three-dimensional dynamic rupture on a planar interface between identical or dissimilar elastic half-spaces, based on a traction formulation of the spectral boundary integral equation method. The time convolution runs on NVIDIA GPUs with OpenACC, and the Fourier modes are divided among MPI processes so that a computation can use many GPUs. Version 2.0.0 was released in December 2026. Developed with computing support from the National Supercomputing Mission, India.</p>
-    <p class="links"><a href="https://github.com/ranjkunn/TBSBIEM">Source code</a><a href="https://ranjkunn.github.io/TBSBIEM/">Documentation</a><a href="https://github.com/ranjkunn/TBSBIEM/releases/tag/v2.0.0">Release 2.0.0</a></p>
-  </div>
-  <div class="card" style="margin-top:1rem">
-    <h3>Rupture explorer</h3>
-    <p>An interactive page on which you can load a fault, choose the friction and the rock on each side, and watch the rupture spread. The method of TBSBIEM runs directly in your browser, on a coarse grid.</p>
-    <p class="links"><a href="explorer.html">Open the explorer</a></p>
-  </div>
-</section>
-
-<section id="publications">
-  <h2>Journal publications</h2>
-  <ol class="pubs" reversed>
-      <li><span class="au">S. Kumar, <b>K. Ranjith</b>.</span> <a href="https://doi.org/10.1016/j.ijsolstr.2026.114223">Dynamic stability and rupture propagation at non-planar bi-material interfaces</a>. <span class="jr">International Journal of Solids and Structures, 340, 114223, 2026.</span></li>
-      <li><span class="au">S. K. Panja, <b>K. Ranjith</b>.</span> <a href="https://doi.org/10.1016/j.mechmat.2026.105782">Flexoelectric effects on the stability of dynamic frictional sliding</a>. <span class="jr">Mechanics of Materials, 221, 105782, 2026.</span></li>
-      <li><span class="au">S. Kumar, <b>K. Ranjith</b>.</span> <a href="https://doi.org/10.1088/1402-4896/ae7856">Stability of quasi-static frictional slip at an elastically dissimilar non-planar material interface</a>. <span class="jr">Physica Scripta, 101, 245001, 2026.</span></li>
-      <li><span class="au">S. K. Panja, <b>K. Ranjith</b>.</span> <a href="https://doi.org/10.1007/s00033-025-02713-5">Study of interfacial wave propagation in auxetic and triple negative metamaterials</a>. <span class="jr">Zeitschrift für angewandte Mathematik und Physik, 77, 58, 2026.</span></li>
-      <li><span class="au">S. K. Panja, <b>K. Ranjith</b>.</span> <a href="https://doi.org/10.1016/j.eml.2025.102428">Control of dynamic frictional instability using mechanical metamaterials</a>. <span class="jr">Extreme Mechanics Letters, 82, 102428, 2026.</span></li>
-      <li><span class="au">A. Painuly, <b>K. Ranjith</b>, A. Gupta.</span> <a href="https://doi.org/10.1016/j.jmps.2023.105474">Frictional slip wave solutions for dynamic sliding between a layer and a half-space</a>. <span class="jr">Journal of the Mechanics and Physics of Solids, 182, 105474, 2024.</span></li>
-      <li><span class="au">A. Gupta, <b>K. Ranjith</b>.</span> <a href="https://doi.org/10.1002/nag.3632">Spectral boundary integral equation method for simulation of 2D and 3D slip ruptures at bi-material interfaces</a>. <span class="jr">International Journal for Numerical and Analytical Methods in Geomechanics, 48, 123–153, 2024.</span></li>
-      <li><span class="au">A. Gupta, <b>K. Ranjith</b>.</span> <a href="https://doi.org/10.1016/j.jmps.2022.105170">Antiplane spectral boundary integral equation method for an interface between a layer and a half-plane</a>. <span class="jr">Journal of the Mechanics and Physics of Solids, 171, 105170, 2023.</span></li>
-      <li><span class="au">A. Gupta, <b>K. Ranjith</b>.</span> <a href="https://doi.org/10.1016/j.mechmat.2022.104382">Stability of steady frictional sliding at an interface between two elastic layers</a>. <span class="jr">Mechanics of Materials, 172, 104382, 2022.</span></li>
-      <li><span class="au"><b>K. Ranjith</b>.</span> <a href="https://doi.org/10.1016/j.mechmat.2021.104177">Spectral formulation of the boundary integral equation method for antiplane problems</a>. <span class="jr">Mechanics of Materials, 165, 104177, 2022.</span></li>
-      <li><span class="au"><b>K. Ranjith</b>.</span> <a href="https://doi.org/10.1115/1.4052105">Love wave or slip wave?</a>. <span class="jr">Journal of Applied Mechanics, 88, 124501, 2021.</span></li>
-      <li><span class="au"><b>K. Ranjith</b>.</span> <a href="https://doi.org/10.1115/1.4037346">Antiplane slip and bonded contact waves at a planar interface between two elastic layers</a>. <span class="jr">Journal of Applied Mechanics, 84 (10), 104501, 2017.</span></li>
-      <li><span class="au"><b>K. Ranjith</b>.</span> <a href="https://doi.org/10.1093/gji/ggw464">A slip wave solution in antiplane elasticity</a>. <span class="jr">Geophysical Journal International, 208, 1305–1307, 2017.</span></li>
-      <li><span class="au"><b>K. Ranjith</b>.</span> <a href="https://doi.org/10.1016/j.ijsolstr.2014.12.031">Spectral formulation of the elastodynamic boundary integral equations for bi-material interfaces</a>. <span class="jr">International Journal of Solids and Structures, 59, 29–36, 2015.</span></li>
-      <li><span class="au"><b>K. Ranjith</b>.</span> <a href="https://doi.org/10.1007/s10659-013-9446-1">Instabilities in dynamic anti-plane sliding of an elastic layer on a dissimilar elastic half-space</a>. <span class="jr">Journal of Elasticity, 115, 47–59, 2014.</span></li>
-      <li><span class="au"><b>K. Ranjith</b>.</span> <a href="https://doi.org/10.1016/j.ijsolstr.2009.04.010">Destabilization of long-wavelength Love and Stoneley waves in slow sliding</a>. <span class="jr">International Journal of Solids and Structures, 46, 3086–3092, 2009.</span></li>
-      <li><span class="au"><b>K. Ranjith</b>.</span> <a href="https://doi.org/10.1016/j.ijsolstr.2008.03.002">Dynamic anti-plane sliding of dissimilar anisotropic linear elastic solids</a>. <span class="jr">International Journal of Solids and Structures, 45, 4211–4221, 2008.</span></li>
-      <li><span class="au"><b>K. Ranjith</b>, H. Gao.</span> <a href="https://doi.org/10.1016/j.ijsolstr.2006.11.025">Stability of frictional slipping at an anisotropic/isotropic interface</a>. <span class="jr">International Journal of Solids and Structures, 44, 4318–4328, 2007.</span></li>
-      <li><span class="au">J. R. Rice, N. Lapusta, <b>K. Ranjith</b>.</span> <a href="https://doi.org/10.1016/S0022-5096(01)00042-4">Rate and state dependent friction and the stability of sliding between elastically deformable solids</a>. <span class="jr">Journal of the Mechanics and Physics of Solids, 49, 1865–1898, 2001.</span></li>
-      <li><span class="au"><b>K. Ranjith</b>, J. R. Rice.</span> <a href="https://doi.org/10.1016/S0022-5096(00)00029-6">Slip dynamics at an interface between dissimilar materials</a>. <span class="jr">Journal of the Mechanics and Physics of Solids, 49, 341–361, 2001.</span></li>
-      <li><span class="au"><b>K. Ranjith</b>, J. R. Rice.</span> <a href="https://doi.org/10.1016/S0022-5096(98)00113-6">Stability of quasi-static slip in a single degree of freedom elastic system with rate and state dependent friction</a>. <span class="jr">Journal of the Mechanics and Physics of Solids, 47, 1207–1218, 1999.</span></li>
-      <li><span class="au"><b>K. Ranjith</b>, R. Narasimhan.</span> <a href="https://doi.org/10.1016/S0022-5096(96)00073-7">Asymptotic fields for dynamic crack growth at a ductile-brittle interface</a>. <span class="jr">Journal of the Mechanics and Physics of Solids, 45, 67–85, 1997.</span></li>
-      <li><span class="au"><b>K. Ranjith</b>, R. Narasimhan.</span> <a href="https://doi.org/10.1007/BF00034030">Asymptotic and finite element analyses of mode III dynamic crack growth at a ductile-brittle interface</a>. <span class="jr">International Journal of Fracture, 76, 61–77, 1996.</span></li>
-  </ol>
-  <p style="margin-top:1rem">A current list with citations is on <a href="https://scholar.google.com/citations?user=akGzFZMAAAAJ&amp;hl=en">Google Scholar</a>.</p>
-</section>
-
-<section id="education">
-  <h2>Education</h2>
-  <dl>
-    <dt>Ph.D., 2001</dt><dd>Engineering Sciences, Harvard University</dd>
-    <dt>M.Sc. (Engg.), 1995</dt><dd>Mechanical Engineering, Indian Institute of Science, Bangalore</dd>
-    <dt>B.E., 1993</dt><dd>Mechanical Engineering, College of Engineering, Guindy, Chennai</dd>
-  </dl>
 </section>
 
 <section id="contact">
