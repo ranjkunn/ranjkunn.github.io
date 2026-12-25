@@ -1,0 +1,11 @@
+# The menu, shown on every page of the site.
+# One line per item, in the order shown:   Name on the site: file name ending in .html
+Home: index.html
+Publications: publications.html
+Software: software.html
+Explorer: explorer.html
+Presentations: presentations.html
+Projects: projects.html
+Teaching: teaching.html
+Honours: honours.html
+Education: education.html
