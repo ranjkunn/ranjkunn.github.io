@@ -11,7 +11,7 @@
     :root { --bg:#15171a; --fg:#e6e3dc; --muted:#9aa1ab; --rule:#30343a; --accent:#e0906f; --card:#1c1f23; }
   }
   * { box-sizing:border-box; }
-  html { font-size:17px; }
+  html { font-size:17px; scrollbar-gutter:stable; }
   body { margin:0; background:var(--bg); color:var(--fg);
          font-family: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif; line-height:1.6; }
   main { max-width:46rem; margin:0 auto; padding:3.5rem 1.4rem 4rem; }
@@ -41,6 +41,8 @@
   dd { margin:0; }
   footer { margin-top:3.5rem; padding-top:1rem; border-top:1px solid var(--rule); color:var(--muted); font-size:.85rem; }
   @media (max-width:34rem) { dl { grid-template-columns:1fr; gap:0; } dt { margin-top:.7rem; } header h1 { font-size:1.9rem; } }
+  nav a[aria-current] { color:var(--fg); }
+  h1 a { color:inherit; }
 </style>
 <script>
   // Publications, Software and Education used to be sections of this page: send old links to the new pages.
@@ -50,12 +52,12 @@
 <body>
 <main>
 <header>
-  <h1>Ranjith Kunnath</h1>
+  <h1><a href="./">Ranjith Kunnath</a></h1>
   <p>Professor, Department of Mechanical and Aerospace Engineering</p>
   <p>École Centrale School of Engineering, Mahindra University, Hyderabad, India</p>
   <p class="aka">Publishes as K. Ranjith</p>
   <nav>
-    <a href="#research">Research</a><a href="#openings">Openings</a><a href="publications.html">Publications</a><a href="software.html">Software</a><a href="presentations.html">Presentations</a><a href="projects.html">Projects</a><a href="teaching.html">Teaching</a><a href="honours.html">Honours</a><a href="education.html">Education</a><a href="#contact">Contact</a>
+    <a href="./" aria-current="page">Home</a><a href="./#research">Research</a><a href="./#openings">Openings</a><a href="publications.html">Publications</a><a href="software.html">Software</a><a href="presentations.html">Presentations</a><a href="projects.html">Projects</a><a href="teaching.html">Teaching</a><a href="honours.html">Honours</a><a href="education.html">Education</a><a href="./#contact">Contact</a>
   </nav>
 </header>
 
