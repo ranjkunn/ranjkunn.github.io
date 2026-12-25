@@ -1,0 +1,8 @@
+# Settings for the website. You should not need to change this file.
+exclude: [README.md]
+defaults:
+  - scope: { path: "" }
+    values: { layout: default }
+kramdown:
+  hard_wrap: true          # a new line in a page is a new line on the site
+  smart_quotes: "apos,apos,quot,quot"
