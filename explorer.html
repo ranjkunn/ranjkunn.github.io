@@ -196,7 +196,7 @@ layout: none
   <h2>About this page</h2>
   <p>The page solves the elastic wave equations for two half-spaces in frictional contact, with the traction-based spectral boundary integral equation method of <a href="https://doi.org/10.1002/nag.3632">Gupta and Ranjith (2024)</a>. Friction falls linearly from its static to its dynamic value over the slip distance. A patch starts to slip where the shear stress exceeds static friction times normal stress.</p>
   <p>The scheme is that of TBSBIEM version 2.0.0, rewritten for the browser. On the same grid it reproduces the original code for the benchmarks TPV3, TPV5, TPV6 and TPV7: rupture times are identical or differ by one time step.</p>
-  <p><b>It is meant for exploring, not for quantitative results.</b> The points to keep in mind:</p>
+  <p><b>It is meant for exploring, not for quantitative results.</b> For quantitative results, use the <a href="https://github.com/ranjkunn/TBSBIEM">TBSBIEM source code</a>. The points to keep in mind:</p>
   <ul>
     <li>The grid is coarse. For TPV5 and TPV6 at 200 m the rupture arrives about 0.2 s later on average than in the 100 m runs made with TBSBIEM, and the sharpest peaks of slip rate are lower. At 600 m the picture is only qualitative.</li>
     <li>Poisson's ratio is 0.25 in both materials, so the P-wave speed is always 1.73 times the S-wave speed.</li>
