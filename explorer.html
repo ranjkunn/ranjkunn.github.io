@@ -28,6 +28,7 @@ layout: none
   h2 { font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; font-size:.8rem; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); font-weight:600; margin:2.6rem 0 .8rem; }
   .prose { max-width:46rem; }
   .prose p { margin:.6rem 0; }
+  .prose .ref { margin-left:1.2rem; overflow-wrap:break-word; }
   button, select, input { font:inherit; color:var(--fg); }
   button, select, input[type=number] { background:var(--field); border:1px solid var(--rule); border-radius:6px; padding:.32rem .65rem; min-height:2.1rem; }
   button { cursor:pointer; }
@@ -95,7 +96,7 @@ layout: none
   html.embed, html.embed body { overflow:hidden; background:var(--bg); }
   html.embed main { width:min(100vw, calc((100vh - 80px) * 2)); max-width:none; padding:0; margin:0 auto; }
   html.embed.tight main { width:100%; }
-  html.embed header, html.embed #examples, html.embed #exnote, html.embed .views, html.embed #playbar, html.embed #paintbar, html.embed #hist, html.embed #side, html.embed #about, html.embed footer, html.embed #read { display:none !important; }
+  html.embed header, html.embed #examples, html.embed #exnote, html.embed .views, html.embed #playbar, html.embed #paintbar, html.embed #hist, html.embed #side, html.embed #about, html.embed #cite, html.embed footer, html.embed #read { display:none !important; }
   html.embed .cols { display:block; }
   html.embed .card { border:0; padding:0; background:none; }
   html.embed #stage { margin:0; }
@@ -109,7 +110,7 @@ layout: none
 <header>
   <h1>Rupture explorer</h1>
   <p>A slip rupture spreading over a fault 30 km long and 15 km deep, computed in your browser with the method of the TBSBIEM code. Change the loading, the friction or the rock, and run it again.</p>
-  <p class="ui row more"><a href="https://doi.org/10.1002/nag.3632">Paper on the method</a><a href="https://github.com/ranjkunn/TBSBIEM">TBSBIEM source code</a><a href="#about">About this page</a></p>
+  <p class="ui row more"><a href="https://doi.org/10.5281/zenodo.22849369">Paper on the method</a><a href="https://github.com/ranjkunn/TBSBIEM">TBSBIEM source code</a><a href="#about">About this page</a></p>
 </header>
 
 <div class="ui row" id="examples" role="group" aria-label="Examples"></div>
@@ -205,6 +206,13 @@ layout: none
     <li>The two sides are not allowed to separate. If the normal stress falls to zero somewhere, the page says so.</li>
   </ul>
   <p>Everything runs on your own device; nothing is sent anywhere.</p>
+</section>
+<section id="cite" class="prose">
+  <h2>How to cite</h2>
+  <p>For someone who uses the explorer (a lecture, a talk, a figure):</p>
+  <p class="ref">K. Ranjith, Rupture explorer: an interactive browser implementation of the traction-based spectral boundary integral method, 2026. <a href="https://ranjkunn.github.io/explorer.html">https://ranjkunn.github.io/explorer.html</a>. Based on TBSBIEM, <a href="https://doi.org/10.5281/zenodo.22849369">doi:10.5281/zenodo.22849369</a>.</p>
+  <p>For someone who uses the code or the method:</p>
+  <p class="ref">S. C. M. Yenike, A. Gupta, K. Ranjith, Spectral boundary integral equation method with traction based formulation: a code for dynamic rupture simulations (TBSBIEM v2.0.0), Zenodo, 2026. <a href="https://doi.org/10.5281/zenodo.25661867">doi:10.5281/zenodo.25661867</a>.</p>
 </section>
 <footer class="ui">TBSBIEM is open source under the MIT licence. Benchmarks TPV3 to TPV7 are from the SCEC/USGS dynamic rupture code verification project.</footer>
 </main>
